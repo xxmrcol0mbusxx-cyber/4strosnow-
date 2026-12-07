@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>4STRO · Drop 001</title>
-<meta name="description" content="4STRO. Drop 001 · 11.12.2026.">
-<meta property="og:title" content="4STRO · Drop 001">
-<meta property="og:description" content="Drop 001 · 11.12.2026. Get first access.">
+<title>4STRO</title>
+<meta name="description" content="4STRO. Coming soon.">
+<meta property="og:title" content="4STRO">
+<meta property="og:description" content="Get first access.">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#eef2f6">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29,7 +29,12 @@ button,input{font:inherit;color:inherit;letter-spacing:inherit;text-transform:in
 ::selection{background:var(--hot);color:#fff}
 @media (hover:none){body,button,input{cursor:auto}.cursor{display:none}}
 
-#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:2}
+/* YouTube footage behind everything, cropped to fill the screen, with a winter-white haze on top */
+.ytbg{position:fixed;inset:0;z-index:1;overflow:hidden;pointer-events:none;opacity:0;transition:opacity 1.4s}
+.ytbg.on{opacity:1}
+.ytbg iframe{position:absolute;top:50%;left:50%;width:max(100vw,177.78vh);height:max(56.25vw,100vh);transform:translate(-50%,-50%) scale(1.15);border:0}
+.ytbg::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(238,242,246,.5),rgba(238,242,246,.22) 45%,rgba(238,242,246,.6))}
 .grain{position:fixed;inset:-50%;z-index:40;pointer-events:none;opacity:.05;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   animation:grain .9s steps(6) infinite}
@@ -94,6 +99,15 @@ button,input{font:inherit;color:inherit;letter-spacing:inherit;text-transform:in
 .cd i.col path{fill:none;stroke:var(--hot);stroke-width:9;stroke-linecap:round}
 .cd .live{font-family:'Orbitron',sans-serif;font-weight:900;font-size:clamp(28px,5vw,64px);color:var(--hot)}
 @media (prefers-reduced-motion:reduce){.cd b path.dr{animation:none;stroke-dashoffset:0}}
+/* glitching ERROR in the logo hand */
+.cd .err{display:block;position:relative;height:clamp(70px,12vw,150px);min-width:0;filter:drop-shadow(0 0 10px rgba(255,255,255,.95)) drop-shadow(0 0 16px rgba(63,134,196,.3))}
+.err svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
+.err path{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:6.5}
+#errMain path{stroke:var(--bone)}
+#errR path{stroke:#6fb4f2}
+#errC path{stroke:#a9b9c9}
+#errR,#errC{mix-blend-mode:multiply;opacity:0}
+@media (max-width:760px){.cd .err{height:clamp(56px,15vw,96px)}}
 @media (max-width:760px){.cs{bottom:150px}.cd b,.cd i.col{font-size:clamp(32px,9.6vw,64px)}.cd span{font-size:8px;letter-spacing:.28em}}
 
 .notify{display:flex;border:1px solid var(--line);background:rgba(255,255,255,.62);backdrop-filter:blur(6px);width:min(360px,100%)}
@@ -108,9 +122,6 @@ button,input{font:inherit;color:inherit;letter-spacing:inherit;text-transform:in
 .bar{width:180px;height:2px;background:var(--line);margin-top:8px;margin-left:auto;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--hot)}
 
-.marq{position:fixed;left:0;right:0;z-index:15;overflow:hidden;white-space:nowrap;font-family:'Anton',sans-serif;font-size:13px;letter-spacing:.3em;color:rgba(18,26,35,.28);pointer-events:none}
-.marq.top{top:52px}.marq.bot{bottom:52px}
-.marq div{display:inline-block;will-change:transform}
 
 .toast{position:fixed;left:50%;top:50%;z-index:90;transform:translate(-50%,-50%) scale(.9);opacity:0;background:var(--carmine);color:#fff;padding:14px 20px;font-weight:700;pointer-events:none;transition:all .35s cubic-bezier(.2,.8,.2,1)}
 .toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
@@ -128,19 +139,17 @@ button,input{font:inherit;color:inherit;letter-spacing:inherit;text-transform:in
   .bar{margin-left:0}
   .stage{padding-bottom:38vh}
   .logo-wrap{width:84vw}
-  .marq.bot{bottom:auto;top:76px}
 }
 @media (prefers-reduced-motion:reduce){.grain{animation:none}}
 </style>
 </head>
 <body>
+<div class="ytbg" aria-hidden="true"><div id="yt"></div></div>
 <canvas id="gl"></canvas>
 <div class="vignette"></div><div class="scan"></div><div class="grain"></div>
 <div class="corner c1"></div><div class="corner c2"></div><div class="corner c3"></div><div class="corner c4"></div>
 <div class="cursor" id="cur"></div><div class="cursor-ring" id="ring"></div>
 
-<div class="marq top"><div data-dir="1"></div></div>
-<div class="marq bot"><div data-dir="-1"></div></div>
 
 <div class="stage">
   <div class="logo-wrap" id="logo" aria-label="4STRO">
@@ -153,18 +162,14 @@ button,input{font:inherit;color:inherit;letter-spacing:inherit;text-transform:in
 </div>
 
 <div class="cs">
-  <div class="cd" id="cd">
-    <div><b id="cdD" role="img">--</b><span>Days</span></div><i class="col" aria-hidden="true"><svg viewBox="0 0 24 100"><path d="M10 34 L13 39"/><path d="M8 68 L11 73"/></svg></i>
-    <div><b id="cdH" role="img">--</b><span>Hrs</span></div><i class="col" aria-hidden="true"><svg viewBox="0 0 24 100"><path d="M10 34 L13 39"/><path d="M8 68 L11 73"/></svg></i>
-    <div><b id="cdM" role="img">--</b><span>Min</span></div><i class="col" aria-hidden="true"><svg viewBox="0 0 24 100"><path d="M10 34 L13 39"/><path d="M8 68 L11 73"/></svg></i>
-    <div><b id="cdS" role="img">--</b><span>Sec</span></div>
+  <div class="cd" id="cd" role="img" aria-label="Error">
+    <div class="err" id="err"><svg id="errC"></svg><svg id="errR"></svg><svg id="errMain"></svg></div>
   </div>
-  <div class="cd-date">Drop 001 · 11.12.2026</div>
   <p id="sub">Something's being built. <span class="blink">_</span></p>
 </div>
 
 <div class="ui">
-  <div class="tl"><b>4STRO</b><br><span class="dim">Drop 001 · Est. 2026</span></div>
+  <div class="tl"><b>4STRO</b><br><span class="dim">Est. 2026</span></div>
   <div class="tr"><span id="clock">--:--:--</span> <span class="dim">MAD</span><br><span class="dim">Status:</span> <b>Loading</b></div>
   <form class="bl notify" id="notify" autocomplete="off">
     <input id="email" type="email" required maxlength="120" placeholder="Email for first access" aria-label="Email">
@@ -205,14 +210,6 @@ function draw(delay=0){
   groups.forEach((g,i)=>tl.to(g,{strokeDashoffset:0,duration:.32,ease:'power2.inOut'}, i*.16));
   return tl;
 }
-
-/* ===== MARQUEES ===== */
-document.querySelectorAll('.marq div').forEach(el=>{
-  const chunk = '4STRO ✶ DROP 001 ✶ 11.12.2026 ✶ STAY TUNED ✶ ';
-  el.textContent = chunk.repeat(14);
-  const dir = +el.dataset.dir;
-  gsap.fromTo(el,{xPercent: dir>0?0:-50},{xPercent: dir>0?-50:0,duration:40,ease:'none',repeat:-1});
-});
 
 /* ===== CURSOR ===== */
 const cur=document.getElementById('cur'), ring=document.getElementById('ring');
@@ -344,7 +341,7 @@ function scramble(el, text, dur=900){
     if(p<1) requestAnimationFrame(f);
   })(t0);
 }
-const subs=["Something's being built.","Not yet. Soon.","Built different.","Stay locked in.","Drop 001 loading."];
+const subs=["Something's being built.","Not yet. Soon.","Built different.","Stay locked in.","System offline."];
 let si=0;
 setInterval(()=>{ si=(si+1)%subs.length; const s=document.getElementById('sub'); s.firstChild.textContent=''; scramble(s.firstChild,subs[si]+' ',700); },4200);
 
@@ -389,7 +386,7 @@ let cdLive=false;
 function countdown(){
   const ms=DROP-Date.now();
   if(ms<=0){
-    if(!cdLive){ cdLive=true; document.getElementById('cd').innerHTML='<div class="live">DROP 001 IS LIVE</div>'; }
+    if(!cdLive){ cdLive=true; document.getElementById('cd').innerHTML='<div class="live">OUT NOW</div>'; }
     return;
   }
   const s=Math.floor(ms/1000);
@@ -398,7 +395,41 @@ function countdown(){
   setNum('cdM',pad(Math.floor(s%3600/60)));
   setNum('cdS',pad(s%60));
 }
-countdown(); setInterval(countdown,1000);
+/* ===== ERROR: glitching word in the logo hand (replaces the countdown) ===== */
+const EG=Object.assign({},GLYPH,{
+  'E':[[[54,2],[6,6],[8,100],[58,96]],[[6,50],[46,46]]],
+  'R':[[[2,3],[7,100]],[[2,3],[51,16],[5,56]],[[17,51],[58,98]]],
+  'O':[[[23,2],[0,53],[21,104],[48,55],[20,-4]]]
+});
+const EW={'E':58,'R':58,'O':48,'0':66,'3':62};
+const errBox=document.getElementById('err');
+function buildErr(word){
+  let x=0,html='';
+  for(const ch of word){
+    html+=(EG[ch]||[]).map(s=>'<path d="M'+s.map(p=>(p[0]+x)+' '+p[1]).join(' L')+'"/>').join('');
+    x+=(EW[ch]||60)+22;
+  }
+  const vw=x-22+16;
+  ['errMain','errR','errC'].forEach(id=>{ const s=document.getElementById(id); s.setAttribute('viewBox','-8 -10 '+vw+' 120'); s.innerHTML=html; });
+  errBox.style.aspectRatio=vw+'/120';
+}
+buildErr('ERROR');
+function glitchErr(k=1){
+  const tl=gsap.timeline();
+  for(let i=0;i<7;i++){
+    const a=Math.random()*70, b=Math.random()*(90-a);
+    tl.set('#errR',{opacity:.9,x:(Math.random()*16-8)*k,y:(Math.random()*6-3)*k},i*.045)
+      .set('#errC',{opacity:.7,x:(Math.random()*-16+8)*k,y:(Math.random()*6-3)*k},i*.045)
+      .set('#errMain',{x:(Math.random()*10-5)*k,skewX:(Math.random()*12-6)*k,clipPath:Math.random()<.6?`inset(${a}% 0 ${b}% 0)`:'inset(0% 0 0% 0)'},i*.045);
+  }
+  if(Math.random()<.45) tl.call(()=>buildErr(Math.random()<.5?'3RR0R':'ERR0R'),null,.1).call(()=>buildErr('ERROR'),null,.28);
+  tl.set(['#errR','#errC'],{opacity:0,x:0,y:0},.34).set('#errMain',{x:0,skewX:0,clipPath:'inset(0% 0 0% 0)'},.34);
+  return tl;
+}
+if(!calm){
+  (function loopErr(){ gsap.delayedCall(.5+Math.random()*1.8,()=>{ glitchErr(Math.random()*.9+.5); loopErr(); }); })();
+  setInterval(()=>{ if(Math.random()<.3) gsap.fromTo(errBox,{opacity:.15},{opacity:1,duration:.18,ease:'steps(3)'}); },2600);
+}
 const build={v:0};
 gsap.to(build,{v:87,duration:6,delay:1.5,ease:'power2.out',onUpdate(){
   document.getElementById('pct').textContent=String(Math.floor(build.v)).padStart(2,'0');
@@ -431,13 +462,18 @@ form.addEventListener('submit',async e=>{
     say("You're on the list"); glitch(2); pulse(1.2);
   }catch(err){
     btn.disabled=false; btn.textContent='Notify';
-    say("Couldn't save. Try again.",2800);
+    const m=String(err&&err.message||'');
+    // FormSubmit says this until the owner clicks the activation link it emails them
+    if(/activat/i.test(m)) say('Almost ready. Sign-ups open very soon',3600);
+    else say("Couldn't save. Try again.",2800);
+    console.warn('Sign-up failed:',m);
   }
 });
 
 /* ===== THREE.JS: drifting snow powder, mountains + falling snow ===== */
 const canvas=document.getElementById('gl');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false});
+const renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:true});
+renderer.setClearColor(0x000000,0);
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 const scene=new THREE.Scene(), cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
 const uni={uTime:{value:0},uRes:{value:new THREE.Vector2()},uMouse:{value:new THREE.Vector2(.5,.5)},uPulse:{value:0},uGust:{value:0},uWind:{value:0}};
@@ -528,12 +564,30 @@ gsap.ticker.add(()=>{
   }
   dg.attributes.position.needsUpdate=true;
   dust.rotation.y=(mouse.x-.5)*.25; dust.rotation.x=(mouse.y-.5)*.15;
-  renderer.clear(); renderer.render(scene,cam); renderer.render(dustScene,dustCam);
+  renderer.clear(); if(!vidOn) renderer.render(scene,cam); renderer.render(dustScene,dustCam); // with the video on, only the falling snow is drawn over it
 });
+
+/* ===== BACKGROUND VIDEO (YouTube, muted, loops from 0:07). Falls back to the snow scene if it can't play ===== */
+const YT_ID='xc8G7a32nYA', YT_START=7;
+let vidOn=false;
+window.onYouTubeIframeAPIReady=function(){
+  const p=new YT.Player('yt',{videoId:YT_ID,
+    playerVars:{autoplay:1,mute:1,controls:0,disablekb:1,fs:0,iv_load_policy:3,modestbranding:1,playsinline:1,rel:0,start:YT_START},
+    events:{
+      onReady:e=>{ e.target.mute(); e.target.playVideo(); },
+      onStateChange:e=>{
+        if(e.data===YT.PlayerState.PLAYING && !vidOn){ vidOn=true; document.querySelector('.ytbg').classList.add('on'); }
+        if(e.data===YT.PlayerState.ENDED){ e.target.seekTo(YT_START,true); e.target.playVideo(); }
+      }
+    }});
+  // jump back to 0:07 just before the end, so YouTube's end screen never shows
+  setInterval(()=>{ try{ const d=p.getDuration(), t=p.getCurrentTime(); if(d && d-t<1.2) p.seekTo(YT_START,true); }catch(e){} },500);
+};
+{ const tag=document.createElement('script'); tag.src='https://www.youtube.com/iframe_api'; document.head.appendChild(tag); }
 
 /* ===== INTRO ===== */
 prep();
-gsap.set('#cd',{opacity:0}); gsap.set(['.ui','.marq'],{opacity:0});
+gsap.set('#cd',{opacity:0}); gsap.set('.ui',{opacity:0});
 gsap.timeline()
   .to('#introTxt',{duration:.08,repeat:9,yoyo:true,opacity:.2,x:()=>Math.random()*16-8})
   .to('#intro',{clipPath:'inset(50% 0 50% 0)',duration:.7,ease:'expo.inOut'})
@@ -541,7 +595,7 @@ gsap.timeline()
   .add(draw(0))
   .add(()=>{ pulse(1.3); glitch(1.8); }, '-=.1')
   .fromTo('#cd',{opacity:0,y:24,x:-40,skewX:-14},{opacity:1,y:0,x:0,skewX:-14,duration:1,ease:'power3.out'})
-  .to(['.ui','.marq'],{opacity:1,duration:1,stagger:.1},'<')
+  .to('.ui',{opacity:1,duration:1},'<')
   .add(()=>autoBreath(),'+=.8');
 </script>
 </body>
