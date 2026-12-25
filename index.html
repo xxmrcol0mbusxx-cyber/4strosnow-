@@ -1,602 +1,460 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>4STRO</title>
-<meta name="description" content="4STRO. Coming soon.">
-<meta property="og:title" content="4STRO">
-<meta property="og:description" content="Get first access.">
-<meta property="og:type" content="website">
-<meta name="theme-color" content="#eef2f6">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Mono:wght@400;700&family=Tektur:wght@500;700&family=Orbitron:wght@600;900&display=swap" rel="stylesheet">
-<style>
-:root{
-  --black:#eef2f6;
-  --carmine:#16202b;
-  --hot:#3f86c4;
-  --bone:#121a23;
-  --mute:#6f7d8b;
-  --line:rgba(18,26,35,.16);
-  color-scheme:light;
-}
-*{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;background:var(--black);color:var(--bone);overflow:hidden}
-body{font-family:'Space Mono',ui-monospace,monospace;font-size:12px;letter-spacing:.04em;text-transform:uppercase;cursor:none;-webkit-font-smoothing:antialiased}
-button,input{font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit;cursor:none}
-::selection{background:var(--hot);color:#fff}
-@media (hover:none){body,button,input{cursor:auto}.cursor{display:none}}
-
-#gl{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:2}
-/* YouTube footage behind everything, cropped to fill the screen, with a winter-white haze on top */
-.ytbg{position:fixed;inset:0;z-index:1;overflow:hidden;pointer-events:none;opacity:0;transition:opacity 1.4s}
-.ytbg.on{opacity:1}
-.ytbg iframe{position:absolute;top:50%;left:50%;width:max(100vw,177.78vh);height:max(56.25vw,100vh);transform:translate(-50%,-50%) scale(1.15);border:0}
-.ytbg::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(238,242,246,.5),rgba(238,242,246,.22) 45%,rgba(238,242,246,.6))}
-.grain{position:fixed;inset:-50%;z-index:40;pointer-events:none;opacity:.05;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  animation:grain .9s steps(6) infinite}
-@keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-7%,4%)}40%{transform:translate(5%,-6%)}60%{transform:translate(-4%,7%)}80%{transform:translate(7%,2%)}100%{transform:translate(0,0)}}
-.scan{position:fixed;inset:0;z-index:39;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(40,60,85,.03) 0 1px,transparent 1px 3px)}
-.vignette{position:fixed;inset:0;z-index:38;pointer-events:none;background:radial-gradient(ellipse at center,transparent 50%,rgba(140,162,188,.32) 100%)}
-
-.cursor{position:fixed;left:0;top:0;z-index:100;pointer-events:none;width:10px;height:10px;margin:-5px 0 0 -5px;background:var(--hot);border-radius:50%;mix-blend-mode:difference}
-.cursor-ring{position:fixed;left:0;top:0;z-index:99;pointer-events:none;width:44px;height:44px;margin:-22px 0 0 -22px;border:1px solid rgba(63,134,196,.6);border-radius:50%;transition:width .3s,height .3s,margin .3s,background .3s}
-.cursor-ring.big{width:80px;height:80px;margin:-40px 0 0 -40px;background:rgba(63,134,196,.12)}
-
-/* frame UI */
-.ui{position:fixed;inset:0;z-index:20;pointer-events:none;
-  padding-block:max(18px,env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-bottom,0px));
-  padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px));display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:1fr 1fr}
-.ui > *{pointer-events:auto}
-.tl{grid-area:1/1}
-.tr{grid-area:1/2;text-align:right}
-.bl{grid-area:3/1;align-self:end}
-.br{grid-area:3/2;align-self:end;text-align:right}
-.ui b{color:var(--hot);font-weight:700}
-.dim{color:var(--mute)}
-.blink{animation:blink 1s steps(1) infinite}
-@keyframes blink{50%{opacity:0}}
-.corner{position:fixed;width:14px;height:14px;z-index:21;pointer-events:none;border-color:var(--hot);border-style:solid;border-width:0}
-.c1{top:10px;left:10px;border-top-width:1px;border-left-width:1px}
-.c2{top:10px;right:10px;border-top-width:1px;border-right-width:1px}
-.c3{bottom:10px;left:10px;border-bottom-width:1px;border-left-width:1px}
-.c4{bottom:10px;right:10px;border-bottom-width:1px;border-right-width:1px}
-
-/* center stage */
-.stage{position:fixed;inset:0;z-index:10;display:grid;place-items:center;pointer-events:none;padding-bottom:32vh}
-.logo-wrap{position:relative;width:min(64vw,860px,76vh);max-width:100%;max-height:30vh;aspect-ratio:690/225;will-change:transform;pointer-events:auto;touch-action:none}
-.logo-wrap svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.logo-wrap path{fill:none;stroke-linecap:round;stroke-linejoin:round}
-#logoMain path{stroke:var(--bone);stroke-width:7}
-#logoGlow{filter:blur(16px);opacity:.38}
-#logoGlow path{stroke:var(--hot);stroke-width:12}
-#logoR path,#logoC path{stroke-width:7}
-#logoR path{stroke:#6fb4f2}
-#logoC path{stroke:#a9b9c9}
-#logoR,#logoC{mix-blend-mode:multiply;opacity:0}
-#fog{position:absolute;left:-6%;top:-16%;width:112%;height:132%;pointer-events:none;opacity:.93}
-
-/* countdown */
-.cs{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:22;text-align:center;pointer-events:none}
-.cs p{margin-top:10px;color:var(--mute)}
-.cd{display:flex;justify-content:center;align-items:flex-start;gap:clamp(4px,1.1vw,16px);transform:skewX(-14deg)}
-.cd div{display:flex;flex-direction:column;align-items:center;min-width:3.2ch}
-.cd span{margin-top:10px;font-family:'Orbitron','Space Mono',sans-serif;font-weight:600;font-size:10px;letter-spacing:.38em;color:var(--mute)}
-.cd-date{margin-top:16px;font-family:'Orbitron','Space Mono',sans-serif;font-weight:600;font-size:11px;letter-spacing:.3em;color:var(--mute);transform:skewX(-14deg)}
-/* digits drawn in the 4STRO logo hand: straight strokes, round caps, overshooting crossings */
-.cd b{display:flex;gap:.08em;height:1em;font-size:clamp(46px,8.2vw,118px);line-height:1;color:var(--bone);filter:drop-shadow(0 0 10px rgba(255,255,255,.95)) drop-shadow(0 0 16px rgba(63,134,196,.3))}
-.cd b var{display:block;font-style:normal}
-.cd b svg{display:block;height:1em;width:.7em;overflow:visible}
-.cd b path{fill:none;stroke:var(--bone);stroke-width:6.5;stroke-linecap:round;stroke-linejoin:round}
-.cd b path.dr{stroke-dasharray:1;stroke-dashoffset:1;animation:dr .34s ease-out forwards}
-.cd b path.dr:nth-child(2){animation-delay:.12s}.cd b path.dr:nth-child(3){animation-delay:.24s}
-@keyframes dr{to{stroke-dashoffset:0}}
-.cd i.col{font-style:normal;font-size:clamp(46px,8.2vw,118px);line-height:1}
-.cd i.col svg{display:block;height:1em;width:.24em;overflow:visible}
-.cd i.col path{fill:none;stroke:var(--hot);stroke-width:9;stroke-linecap:round}
-.cd .live{font-family:'Orbitron',sans-serif;font-weight:900;font-size:clamp(28px,5vw,64px);color:var(--hot)}
-@media (prefers-reduced-motion:reduce){.cd b path.dr{animation:none;stroke-dashoffset:0}}
-/* glitching ERROR in the logo hand */
-.cd .err{display:block;position:relative;height:clamp(70px,12vw,150px);min-width:0;filter:drop-shadow(0 0 10px rgba(255,255,255,.95)) drop-shadow(0 0 16px rgba(63,134,196,.3))}
-.err svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
-.err path{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:6.5}
-#errMain path{stroke:var(--bone)}
-#errR path{stroke:#6fb4f2}
-#errC path{stroke:#a9b9c9}
-#errR,#errC{mix-blend-mode:multiply;opacity:0}
-@media (max-width:760px){.cd .err{height:clamp(56px,15vw,96px)}}
-@media (max-width:760px){.cs{bottom:150px}.cd b,.cd i.col{font-size:clamp(32px,9.6vw,64px)}.cd span{font-size:8px;letter-spacing:.28em}}
-
-.notify{display:flex;border:1px solid var(--line);background:rgba(255,255,255,.62);backdrop-filter:blur(6px);width:min(360px,100%)}
-.notify input{flex:1;min-width:0;background:transparent;border:0;outline:none;padding:12px;color:var(--bone)}
-.notify input::placeholder{color:var(--mute)}
-.notify button{background:var(--carmine);color:#fff;border:0;padding:0 16px;font-weight:700;transition:background .2s}
-.notify button:hover{background:var(--hot)}
-.notify input:focus-visible,.notify button:focus-visible{outline:1px solid var(--hot);outline-offset:-1px}
-.notify.done input{color:var(--hot)}
-.notify button[disabled]{opacity:.6}
-.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
-.bar{width:180px;height:2px;background:var(--line);margin-top:8px;margin-left:auto;overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:var(--hot)}
-
-
-.toast{position:fixed;left:50%;top:50%;z-index:90;transform:translate(-50%,-50%) scale(.9);opacity:0;background:var(--carmine);color:#fff;padding:14px 20px;font-weight:700;pointer-events:none;transition:all .35s cubic-bezier(.2,.8,.2,1)}
-.toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
-
-/* intro */
-.intro{position:fixed;inset:0;z-index:200;background:var(--black);display:grid;place-items:center}
-.intro span{font-family:'Anton',sans-serif;font-size:clamp(60px,14vw,200px);color:var(--carmine);line-height:1}
-
-@media (max-width:760px){
-  .ui{grid-template-columns:1fr;grid-template-rows:auto 1fr auto auto}
-  .tr{grid-area:1/1;text-align:right}
-  .tl{grid-area:1/1}
-  .bl{grid-area:4/1}
-  .br{grid-area:3/1;text-align:left;margin-bottom:10px}
-  .bar{margin-left:0}
-  .stage{padding-bottom:38vh}
-  .logo-wrap{width:84vw}
-}
-@media (prefers-reduced-motion:reduce){.grain{animation:none}}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>4STRO — Snow goggles</title>
+  <meta name="claude:search" content="A landing page for the 4STRO Vision snow goggle, €149, shipping from late January. A white poster with a giant graffiti tag and the goggle as a die-cut sticker whose black mirror lens reflects the mountains and catches a moving glint; scrolling flies through falling snow into the black lens, where mountains rise and a white ski line is spray-painted down the slope. Then paint-dripping sections with spray-painted line patterns, an annotated goggle with marker callouts, a fogged-up lens you wipe clear to see the slope, every angle as posters pasted on a concrete wall, a sticker wall to drag and shuffle, a goggle to turn, and a waitlist under a moving chairlift. Black, white and graphite street-style look. A product launch site for ski goggles.">
+  <meta name="description" content="4STRO Vision snow goggles. A frameless lens with nothing between you and the mountain. €149, shipping from late January.">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="4STRO — Snow goggles">
+  <meta property="og:description" content="4STRO Vision: a frameless lens with nothing between you and the mountain. €149, shipping from late January. Get on the list.">
+  <!-- Make this an absolute URL once the site has its own domain -->
+  <meta property="og:image" content="https://4strosnow-rosy.vercel.app/assets/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The 4STRO graffiti tag with the black goggle in front of it">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/favicon.png">
+  <link rel="preload" href="fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" as="image" href="assets/goggles-sticker.webp" imagesrcset="assets/goggles-sticker-960.webp 960w, assets/goggles-sticker.webp 1675w" imagesizes="(min-aspect-ratio: 1/1) 64vw, 100vw" fetchpriority="high">
+  <link rel="stylesheet" href="vendor/lenis.css">
+  <link rel="stylesheet" href="css/site.css">
+  <script>
+    // Motion on unless the visitor asked for less. Tag intro on the first visit only.
+    (function () {
+      var html = document.documentElement;
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      html.classList.add("motion");
+      var seen = false;
+      try { seen = !!localStorage.getItem("4stro-intro"); } catch (e) {}
+      if (!seen) html.classList.add("has-intro");
+      // If the scripts never start, fall back to the still page.
+      setTimeout(function () { if (!window.__4stro) html.classList.remove("motion", "has-intro"); }, 4000);
+    })();
+  </script>
 </head>
 <body>
-<div class="ytbg" aria-hidden="true"><div id="yt"></div></div>
-<canvas id="gl"></canvas>
-<div class="vignette"></div><div class="scan"></div><div class="grain"></div>
-<div class="corner c1"></div><div class="corner c2"></div><div class="corner c3"></div><div class="corner c4"></div>
-<div class="cursor" id="cur"></div><div class="cursor-ring" id="ring"></div>
-
-
-<div class="stage">
-  <div class="logo-wrap" id="logo" aria-label="4STRO">
-    <svg id="logoGlow" viewBox="45 0 690 225"></svg>
-    <svg id="logoR" viewBox="45 0 690 225"></svg>
-    <svg id="logoC" viewBox="45 0 690 225"></svg>
-    <svg id="logoMain" viewBox="45 0 690 225"></svg>
-    <canvas id="fog"></canvas>
+  <!-- 0 · INTRO: the tag sprays on, then the screen splits open -->
+  <div class="intro" id="intro">
+    <div class="intro__half intro__half--top"></div>
+    <div class="intro__half intro__half--bottom"></div>
+    <span class="tag intro__tag" aria-hidden="true"></span>
+    <button class="intro__skip" type="button">Skip intro</button>
   </div>
-</div>
 
-<div class="cs">
-  <div class="cd" id="cd" role="img" aria-label="Error">
-    <div class="err" id="err"><svg id="errC"></svg><svg id="errR"></svg><svg id="errMain"></svg></div>
-  </div>
-  <p id="sub">Something's being built. <span class="blink">_</span></p>
-</div>
+  <a class="skip" href="#main">Skip to content</a>
 
-<div class="ui">
-  <div class="tl"><b>4STRO</b><br><span class="dim">Est. 2026</span></div>
-  <div class="tr"><span id="clock">--:--:--</span> <span class="dim">MAD</span><br><span class="dim">Status:</span> <b>Loading</b></div>
-  <form class="bl notify" id="notify" autocomplete="off">
-    <input id="email" type="email" required maxlength="120" placeholder="Email for first access" aria-label="Email">
-    <input class="hp" id="hp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
-    <button id="notifyBtn" type="submit">Notify</button>
-  </form>
-  <div class="br"><span class="dim">Build</span> <span id="pct">00</span>%<div class="bar"><i id="barfill"></i></div></div>
-</div>
+  <div class="grain" aria-hidden="true"></div>
+  <canvas class="spray-cursor" aria-hidden="true"></canvas>
 
-<div class="toast" id="toast">You're on the list</div>
-<div class="intro" id="intro"><span id="introTxt">4STRO</span></div>
+  <header class="nav" data-nav>
+    <a class="nav__brand" href="#top" aria-label="4STRO, back to the top">
+      <span class="tag logo" aria-hidden="true"></span>
+    </a>
+    <nav class="nav__main" aria-label="Main">
+      <ul class="nav__links">
+        <li><a href="#lens">Lens</a></li>
+        <li><a href="#build">Build</a></li>
+        <li><a href="#angles">Angles</a></li>
+        <li><a href="#goggle">Goggle</a></li>
+        <li><a href="#faq">FAQ</a></li>
+      </ul>
+    </nav>
+    <a class="btn btn--primary btn--sm nav__cta" href="#list">Get on the list</a>
+    <button class="nav__menu" type="button" aria-expanded="false" aria-controls="menu">
+      <span class="nav__menu-icon" aria-hidden="true"><i></i><i></i></span> Menu
+    </button>
+    <span class="nav__progress" aria-hidden="true"></span>
+  </header>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>
-/* ===== LOGO: hand-drawn 4STRO, stroke by stroke ===== */
-const STROKES = [
-  [[68,148],[212,78]],
-  [[70,148],[138,20],[188,212]],
-  [[230,212],[288,130],[218,25],[317,46]],
-  [[345,30],[472,16]],
-  [[402,22],[424,210]],
-  [[496,26],[506,212]],
-  [[496,26],[590,52],[502,128]],
-  [[524,118],[604,208]],
-  [[668,14],[624,112],[664,214],[716,116],[662,6]]
-];
-const d = s => 'M' + s.map(([x,y]) => x + ' ' + y).join(' L');
-['logoGlow','logoR','logoC','logoMain'].forEach(id=>{
-  document.getElementById(id).innerHTML = STROKES.map(s=>`<path d="${d(s)}"/>`).join('');
-});
-const mainPaths = [...document.querySelectorAll('#logoMain path, #logoGlow path')];
-function prep(){ mainPaths.forEach(p=>{const L=p.getTotalLength();p.style.strokeDasharray=L;p.style.strokeDashoffset=L;}); }
-function draw(delay=0){
-  prep();
-  const groups = STROKES.map((_,i)=>[...document.querySelectorAll(`#logoMain path:nth-child(${i+1}), #logoGlow path:nth-child(${i+1})`)]);
-  const tl = gsap.timeline({delay});
-  groups.forEach((g,i)=>tl.to(g,{strokeDashoffset:0,duration:.32,ease:'power2.inOut'}, i*.16));
-  return tl;
-}
+  <!-- Full-screen menu for phones -->
+  <dialog class="menu theme-dark" id="menu" aria-label="Menu">
+    <div class="menu__top">
+      <span class="tag logo" aria-hidden="true"></span>
+      <button class="menu__close" type="button" data-menu-close>Close <span aria-hidden="true">✕</span></button>
+    </div>
+    <nav aria-label="Menu">
+      <ol class="menu__links">
+        <li><a href="#lens"><span class="label">01</span>Lens</a></li>
+        <li><a href="#build"><span class="label">02</span>Build</a></li>
+        <li><a href="#angles"><span class="label">03</span>Angles</a></li>
+        <li><a href="#goggle"><span class="label">04</span>Goggle</a></li>
+        <li><a href="#faq"><span class="label">05</span>FAQ</a></li>
+      </ol>
+    </nav>
+    <a class="btn btn--primary menu__cta" href="#list">Get on the list</a>
+  </dialog>
 
-/* ===== CURSOR ===== */
-const cur=document.getElementById('cur'), ring=document.getElementById('ring');
-const cx=gsap.quickTo(cur,'x',{duration:.1}), cy=gsap.quickTo(cur,'y',{duration:.1});
-const rx=gsap.quickTo(ring,'x',{duration:.45,ease:'power3'}), ry=gsap.quickTo(ring,'y',{duration:.45,ease:'power3'});
-const mouse={x:.5,y:.5,tx:.5,ty:.5};
-addEventListener('pointermove',e=>{
-  cx(e.clientX);cy(e.clientY);rx(e.clientX);ry(e.clientY);
-  mouse.tx=e.clientX/innerWidth; mouse.ty=1-e.clientY/innerHeight;
-});
-document.querySelectorAll('button,input,#logo').forEach(el=>{
-  el.addEventListener('mouseenter',()=>ring.classList.add('big'));
-  el.addEventListener('mouseleave',()=>ring.classList.remove('big'));
-});
+  <main id="main" tabindex="-1">
+    <!-- 1 · HERO: poster → fly through the snow into the lens (one pinned shot) -->
+    <section class="hero" id="top" tabindex="-1" aria-labelledby="hero-title">
+      <div class="hero__pin">
+        <div class="hero__poster theme-light">
+          <div class="hero__stage">
+            <h1 id="hero-title" class="hero__tag">
+              <span class="visually-hidden">4STRO</span>
+              <span class="tag" aria-hidden="true"></span>
+              <svg class="tag-drips" data-tag-drips="hero" viewBox="0 0 1408 806" aria-hidden="true" focusable="false"></svg>
+            </h1>
+            <div class="hero__goggles">
+              <div class="hero__sticker">
+              <img src="assets/goggles-sticker.webp"
+                   srcset="assets/goggles-sticker-960.webp 960w, assets/goggles-sticker.webp 1675w"
+                   sizes="(min-aspect-ratio: 1/1) 64vw, 100vw"
+                   width="1675" height="810" fetchpriority="high" decoding="async"
+                   alt="The 4STRO goggle from the front, cut out like a sticker: black frameless lens with the 4STRO tag across the top, black strap with the tag embroidered in white">
+                <svg class="hero__mirror" viewBox="0 0 1675 810" aria-hidden="true" focusable="false">
+                  <defs>
+                    <clipPath id="hero-lens"><path d="M222 272C221 267 224 258 226 250C228 242 231 233 235 224C239 215 244 205 250 195C256 185 262 175 270 166C278 157 287 147 300 140C313 133 333 129 350 122C367 115 375 108 400 100C425 92 467 83 500 77C533 71 567 66 600 62C633 58 661 58 700 56C739 54 789 53 833 53C877 53 927 54 966 56C1005 58 1033 58 1066 62C1099 66 1133 71 1166 77C1199 83 1235 92 1266 100C1297 108 1328 116 1350 127C1372 138 1388 155 1400 167C1412 179 1416 187 1422 197C1428 207 1434 218 1438 229C1442 240 1446 254 1446 262C1446 270 1442 271 1440 276C1438 281 1433 238 1431 292C1429 346 1431 544 1430 600C1429 656 1430 617 1426 625C1422 633 1417 638 1408 646C1399 654 1384 665 1372 674C1360 683 1350 692 1333 700C1316 708 1291 718 1270 725C1249 732 1233 741 1205 745C1177 749 1134 750 1100 750C1066 750 1020 749 1000 747C980 745 988 744 982 740C976 736 968 728 962 722C956 716 949 709 943 702C937 695 930 688 924 680C918 672 911 664 905 656C899 648 892 640 886 632C880 624 872 616 866 610C860 604 856 598 848 596C840 594 824 594 816 596C808 598 805 604 799 610C793 616 786 624 779 632C772 640 766 648 760 656C754 664 747 672 741 680C735 688 728 695 722 702C716 709 709 716 703 722C697 728 690 736 684 740C678 744 686 745 666 747C646 749 600 750 566 750C532 750 489 749 461 745C433 741 417 732 396 725C375 718 350 708 333 700C316 692 308 684 296 675C284 666 270 656 262 648C254 640 249 634 245 627C241 620 239 661 238 605C237 549 238 346 237 292C236 238 234 281 232 278C230 275 223 277 222 272Z"/></clipPath>
+                    <clipPath id="hero-caps"><path d="M80 0H1600V390L1580 390 1555 384 1530 392 1505 375 1480 379 1455 369 1430 392 1405 368 1380 370 1355 370 1330 359 1305 368 1280 347 1255 345 1230 368 1205 350 1180 344 1155 351 1130 355 1105 348 1080 350 1055 360 1030 360 1005 349 980 359 955 339 930 346 905 356 880 358 855 331 830 343 805 334 780 344 755 350 730 348 705 332 680 358 655 358 630 355 605 353 580 344 555 341 530 362 505 363 480 366 455 371 430 349 405 348 380 352 355 357 330 368 305 360 280 380 255 384 230 390 205 376 180 369 155 374 130 385 105 379 80 387Z"/></clipPath>
+                    <path id="hero-far" d="M80 810V443L80 443 87 439 94 436 101 432 108 426 114 420 121 412 128 408 135 403 142 400 149 395 156 392 162 387 169 389 176 385 183 386 190 387 197 387 204 389 211 393 218 394 224 393 231 395 238 393 245 394 252 401 259 400 266 403 272 405 279 406 286 406 293 398 300 398 308 393 315 391 322 385 330 379 338 373 345 375 352 368 360 359 368 361 375 361 382 353 390 352 398 352 405 349 412 341 420 333 426 339 432 342 439 343 445 346 451 347 458 344 464 350 470 351 476 349 482 353 489 346 495 346 501 354 508 359 514 363 520 361 526 360 531 364 537 359 542 356 548 352 554 348 559 342 565 338 571 335 576 334 582 327 588 323 593 316 599 310 604 308 610 304 617 304 624 306 631 302 638 300 644 303 651 303 658 300 665 304 672 305 679 306 686 311 692 312 699 316 706 322 713 331 720 343 725 344 730 341 735 333 740 329 745 323 750 320 755 309 760 298 765 296 770 292 775 291 780 296 785 297 790 300 795 297 800 296 807 299 813 298 820 300 826 302 833 301 839 295 846 294 852 298 859 294 866 293 872 294 879 293 885 292 892 285 898 278 905 270 912 275 918 283 925 282 931 286 938 284 944 282 951 284 958 291 964 302 971 308 977 317 984 322 990 319 997 321 1003 325 1010 333 1016 333 1022 328 1028 324 1034 318 1040 316 1046 311 1052 308 1058 308 1063 309 1069 316 1075 314 1081 314 1087 318 1093 317 1099 310 1105 307 1112 311 1118 318 1125 323 1131 329 1138 338 1144 348 1151 351 1158 354 1164 359 1171 358 1177 360 1184 367 1190 359 1197 357 1203 361 1210 359 1218 363 1225 361 1232 364 1240 360 1248 352 1255 345 1262 347 1270 343 1278 340 1285 331 1292 327 1300 327 1308 329 1315 327 1322 331 1330 330 1338 336 1345 339 1352 342 1360 345 1368 349 1375 356 1382 365 1390 377 1398 372 1405 372 1412 372 1420 379 1428 386 1435 391 1442 391 1450 394 1459 398 1469 397 1478 398 1488 405 1497 408 1506 406 1516 401 1525 394 1534 400 1544 399 1553 399 1562 394 1572 397 1581 394 1591 396 1600 397V810Z"/>
+                    <linearGradient id="hero-sky" x1="0" y1="50" x2="0" y2="400" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".07"/><stop offset="1" stop-color="#fff" stop-opacity=".25"/></linearGradient>
+                    <linearGradient id="hero-snow" x1="0" y1="480" x2="0" y2="760" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".03"/><stop offset="1" stop-color="#fff" stop-opacity=".15"/></linearGradient>
+                    <linearGradient id="hero-shine"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+                  </defs>
+                  <g clip-path="url(#hero-lens)">
+                    <g class="hero__reflect">
+                      <path d="M80 0H1600V397L1600 397 1591 396 1581 394 1572 397 1562 394 1553 399 1544 399 1534 400 1525 394 1516 401 1506 406 1497 408 1488 405 1478 398 1469 397 1459 398 1450 394 1442 391 1435 391 1428 386 1420 379 1412 372 1405 372 1398 372 1390 377 1382 365 1375 356 1368 349 1360 345 1352 342 1345 339 1338 336 1330 330 1322 331 1315 327 1308 329 1300 327 1292 327 1285 331 1278 340 1270 343 1262 347 1255 345 1248 352 1240 360 1232 364 1225 361 1218 363 1210 359 1203 361 1197 357 1190 359 1184 367 1177 360 1171 358 1164 359 1158 354 1151 351 1144 348 1138 338 1131 329 1125 323 1118 318 1112 311 1105 307 1099 310 1093 317 1087 318 1081 314 1075 314 1069 316 1063 309 1058 308 1052 308 1046 311 1040 316 1034 318 1028 324 1022 328 1016 333 1010 333 1003 325 997 321 990 319 984 322 977 317 971 308 964 302 958 291 951 284 944 282 938 284 931 286 925 282 918 283 912 275 905 270 898 278 892 285 885 292 879 293 872 294 866 293 859 294 852 298 846 294 839 295 833 301 826 302 820 300 813 298 807 299 800 296 795 297 790 300 785 297 780 296 775 291 770 292 765 296 760 298 755 309 750 320 745 323 740 329 735 333 730 341 725 344 720 343 713 331 706 322 699 316 692 312 686 311 679 306 672 305 665 304 658 300 651 303 644 303 638 300 631 302 624 306 617 304 610 304 604 308 599 310 593 316 588 323 582 327 576 334 571 335 565 338 559 342 554 348 548 352 542 356 537 359 531 364 526 360 520 361 514 363 508 359 501 354 495 346 489 346 482 353 476 349 470 351 464 350 458 344 451 347 445 346 439 343 432 342 426 339 420 333 412 341 405 349 398 352 390 352 382 353 375 361 368 361 360 359 352 368 345 375 338 373 330 379 322 385 315 391 308 393 300 398 293 398 286 406 279 406 272 405 266 403 259 400 252 401 245 394 238 393 231 395 224 393 218 394 211 393 204 389 197 387 190 387 183 386 176 385 169 389 162 387 156 392 149 395 142 400 135 403 128 408 121 412 114 420 108 426 101 432 94 436 87 439 80 443Z" fill="url(#hero-sky)"/>
+                      <use href="#hero-far" fill="#fff" fill-opacity=".1"/>
+                      <use href="#hero-far" fill="#fff" fill-opacity=".2" clip-path="url(#hero-caps)"/>
+                      <path d="M80 810V487L80 487 89 484 99 480 108 475 118 471 127 464 136 461 146 460 155 456 164 451 174 447 183 444 192 444 202 445 211 445 221 442 230 440 239 442 249 445 258 448 268 450 277 449 286 449 296 451 305 452 314 450 324 450 333 444 342 442 352 441 361 443 371 441 380 443 389 439 398 434 406 428 415 423 424 422 432 420 441 415 450 411 459 408 468 403 476 402 485 398 494 396 502 397 511 395 520 398 528 399 536 402 544 402 552 402 561 403 569 404 577 409 585 412 593 413 601 415 609 416 618 413 626 411 634 412 642 416 650 417 657 416 664 416 671 416 678 412 684 407 691 406 698 403 705 397 712 399 719 399 726 399 732 395 739 397 746 398 753 396 760 397 768 398 775 395 782 394 790 394 798 393 805 395 812 398 820 401 828 401 835 401 842 404 850 406 858 408 865 412 872 414 880 418 888 420 895 421 902 423 910 425 918 420 925 418 932 418 940 418 948 416 955 412 962 407 970 401 978 399 985 398 992 396 1000 395 1009 397 1018 399 1026 399 1035 401 1044 400 1052 401 1061 403 1070 405 1079 405 1088 408 1096 413 1105 415 1114 418 1122 419 1131 425 1140 429 1149 427 1159 429 1168 429 1178 430 1187 428 1196 427 1206 425 1215 427 1224 427 1234 423 1243 423 1252 421 1262 420 1271 419 1281 420 1290 419 1299 422 1309 427 1318 428 1328 431 1337 434 1346 437 1356 439 1365 438 1374 440 1384 441 1393 443 1402 449 1412 452 1421 454 1431 459 1440 461 1450 461 1460 460 1470 464 1480 464 1490 466 1500 465 1510 463 1520 463 1530 466 1540 470 1550 471 1560 471 1570 471 1580 468 1590 468 1600 469V810Z" fill="#000" fill-opacity=".5"/>
+                      <path d="M80 568 120 561 160 554 200 548 240 542 280 537 320 532 360 527 400 522 440 519 480 515 520 512 560 509 600 507 640 504 680 503 720 502 760 501 800 500 840 500 880 500 920 501 960 502 1000 503 1040 505 1080 507 1120 510 1160 513 1200 516 1240 520 1280 524 1320 528 1360 533 1400 539 1440 544 1480 550 1520 557 1560 563 1600 571L1600 810H80Z" fill="url(#hero-snow)"/>
+                    </g>
+                    <g class="hero__glint" transform="translate(1150 0)"><rect x="-110" y="-300" width="220" height="1400" fill="url(#hero-shine)" transform="rotate(20)"/></g>
+                  </g>
+                </svg>
+                <span class="hero__model" aria-hidden="true">Vision</span>
+              </div>
+            </div>
+          </div>
+          <div class="hero__bar">
+            <p class="hero__lede"><span class="label">Vision snow goggles · €149</span> <span class="hero__tagline">Nothing between you and the mountain.</span></p>
+            <div class="hero__ctas">
+              <a class="btn btn--primary" href="#list">Get on the list</a>
+              <a class="btn btn--secondary" href="#lens">See the lens</a>
+            </div>
+            <p class="hero__scroll" aria-hidden="true">Scroll <span></span></p>
+          </div>
+        </div>
 
-/* ===== LOGO PARALLAX + GLITCH ===== */
-const logo=document.getElementById('logo');
-const gust={v:0}; let wind=0;
-gsap.ticker.add(()=>{
-  const x=(mouse.tx-.5), y=(mouse.ty-.5);
-  gsap.set(logo,{rotationY:x*22,rotationX:y*18,rotationZ:-gust.v*1.2,x:x*24+gust.v*12,y:-y*24,transformPerspective:900});
-});
-function glitch(strength=1){
-  const tl=gsap.timeline();
-  for(let i=0;i<6;i++){
-    tl.set('#logoR',{opacity:.9,x:(Math.random()*14-7)*strength,y:(Math.random()*6-3)*strength},i*.05)
-      .set('#logoC',{opacity:.7,x:(Math.random()*-14+7)*strength,y:(Math.random()*6-3)*strength},i*.05)
-      .set('#logoMain',{x:(Math.random()*8-4)*strength,skewX:(Math.random()*10-5)*strength},i*.05);
-  }
-  tl.set(['#logoR','#logoC'],{opacity:0,x:0,y:0},.32).set('#logoMain',{x:0,skewX:0},.32);
-  return tl;
-}
-logo.addEventListener('mouseenter',()=>glitch(1.4));
-(function loopGlitch(){ gsap.delayedCall(2.5+Math.random()*3.5,()=>{glitch(Math.random()*.8+.4);loopGlitch()}); })();
+        <!-- Inside the lens -->
+        <section class="lens theme-dark" id="lens" tabindex="-1" aria-labelledby="lens-title">
+          <svg class="lens__ridges" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+            <path class="ridge ridge--far" d="M0 628L70 604L140 618L215 572L290 596L360 548L430 584L505 536L560 560L640 506L700 540L770 516L845 566L920 528L1000 574L1075 530L1150 566L1230 512L1300 552L1380 526L1460 568L1530 548L1600 572V900H0Z"/>
+            <path class="ridge ridge--mid" d="M0 712L110 684L205 700L300 652L380 676L470 630L545 654L640 604L700 622L790 586L850 612L930 596L1010 640L1100 618L1190 662L1290 636L1380 676L1480 652L1600 690V900H0Z"/>
+            <path class="ridge ridge--near" d="M0 858L180 826L380 786L560 738L720 690L830 650L905 622L950 606L978 598L1010 610L1060 628L1150 652L1280 684L1420 712L1600 748V900H0Z"/>
+            <path class="ridge__crest" d="M0 858L180 826L380 786L560 738L720 690L830 650L905 622L950 606L978 598L1010 610L1060 628L1150 652L1280 684L1420 712L1600 748"/>
+          </svg>
+          <canvas class="lens__line" aria-hidden="true"></canvas>
+          <div class="lens__inner">
+            <span class="tag-mark lens__mark" aria-hidden="true"></span>
+            <p class="label">Inside the lens</p>
+            <h2 id="lens-title" class="h1">The world goes quiet.<br>The line gets loud.</h2>
+          </div>
+        </section>
 
-/* ===== BLIZZARD GUSTS: every few seconds wind whips the snow sideways ===== */
-const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
-(function loopGust(){
-  if(calm) return;
-  gsap.delayedCall(4+Math.random()*5,()=>{
-    gsap.timeline().to(gust,{v:1,duration:1,ease:'power2.in'}).to(gust,{v:0,duration:2.6,ease:'power2.out'});
-    gsap.delayedCall(.7,()=>glitch(.45));
-    loopGust();
-  });
-})();
+        <canvas class="snow" aria-hidden="true"></canvas>
+      </div>
+    </section>
 
-/* ===== BREATH ON GLASS: hover fogs the logo, moving the cursor wipes it clear ===== */
-const fog=document.getElementById('fog'), fx=fog.getContext('2d');
-let FW=0,FH=0,FD=1;
-function sizeFog(){
-  FD=Math.min(devicePixelRatio||1,2);
-  const w=Math.max(1,Math.round(fog.offsetWidth*FD)), h=Math.max(1,Math.round(fog.offsetHeight*FD));
-  if(w!==FW||h!==FH){FW=fog.width=w;FH=fog.height=h;}
-}
-const fogRO=new ResizeObserver(sizeFog); fogRO.observe(fog); sizeFog();
-const puff=document.createElement('canvas'); puff.width=puff.height=256;
-{
-  const c=puff.getContext('2d'), id=c.createImageData(256,256);
-  for(let y=0;y<256;y++)for(let x=0;x<256;x++){
-    const dx=(x-128)/128,dy=(y-128)/128,r=Math.sqrt(dx*dx+dy*dy),fl=Math.max(0,1-r);
-    const a=fl*fl*(3-2*fl)*(.7+Math.random()*.3),i=(y*256+x)*4;
-    id.data[i]=236;id.data[i+1]=243;id.data[i+2]=249;id.data[i+3]=a*255;
-  }
-  c.putImageData(id,0,0);
-  for(let k=0;k<140;k++){
-    const a=Math.random()*Math.PI*2, rr=Math.sqrt(Math.random())*110, x=128+Math.cos(a)*rr, y=128+Math.sin(a)*rr, s=.6+Math.random()*2.2, f=1-rr/128;
-    c.fillStyle=`rgba(165,188,208,${(.5*f).toFixed(2)})`; c.beginPath(); c.arc(x+.5,y+.6,s,0,7); c.fill();
-    c.fillStyle=`rgba(255,255,255,${(.9*f).toFixed(2)})`; c.beginPath(); c.arc(x,y,s*.8,0,7); c.fill();
-  }
-}
-let hovering=false,last=null,lastT=0,stillSince=0,breathing=0,bx=0,by=0,lastBreath=0,cleared=true,evap=0;
-function breathe(x,y,rad,a){
-  const R=rad*FH; fx.globalCompositeOperation='source-over'; fx.globalAlpha=a;
-  fx.drawImage(puff,x-R*1.25,y-R*.8,R*2.5,R*1.6); fx.globalAlpha=1;
-  lastBreath=performance.now(); cleared=false;
-}
-function stroke(x0,y0,x1,y1){fx.beginPath();fx.moveTo(x0,y0);fx.lineTo(x1,y1);fx.stroke();}
-function wipe(x0,y0,x1,y1){
-  fx.globalCompositeOperation='destination-out'; fx.lineCap='round';
-  fx.strokeStyle='rgba(0,0,0,.35)'; fx.lineWidth=FH*.26; stroke(x0,y0,x1,y1);
-  fx.strokeStyle='#000'; fx.lineWidth=FH*.17; stroke(x0,y0,x1,y1);
-  fx.globalCompositeOperation='source-over';
-  if(!cleared && Math.random()<.5){
-    const ang=Math.atan2(y1-y0,x1-x0)+(Math.random()<.5?1:-1)*Math.PI/2, off=FH*.13;
-    fx.fillStyle='rgba(255,255,255,.85)'; fx.beginPath();
-    fx.arc(x1+Math.cos(ang)*off,y1+Math.sin(ang)*off,(1+Math.random()*2)*FD,0,7); fx.fill();
-  }
-}
-function local(e){
-  const r=logo.getBoundingClientRect();
-  return [((e.clientX-r.left)/r.width*logo.offsetWidth-fog.offsetLeft)*FD, ((e.clientY-r.top)/r.height*logo.offsetHeight-fog.offsetTop)*FD];
-}
-logo.addEventListener('pointerenter',e=>{
-  sizeFog(); hovering=true; const [x,y]=local(e);
-  last=[x,y]; lastT=stillSince=performance.now(); bx=x; by=y; breathing=45;
-});
-logo.addEventListener('pointerleave',()=>{hovering=false; last=null; breathing=0;});
-logo.addEventListener('pointermove',e=>{
-  const [x,y]=local(e), now=performance.now();
-  if(last){
-    const dist=Math.hypot(x-last[0],y-last[1])/FD, v=dist/Math.max(1,now-lastT);
-    if(v>.25 && (e.pointerType==='mouse'||e.buttons)){ wipe(last[0],last[1],x,y); breathing=0; stillSince=now; }
-    else if(dist>2) stillSince=now;
-  }
-  last=[x,y]; lastT=now; bx=x; by=y;
-});
-function autoBreath(){ sizeFog(); bx=FW/2; by=FH/2; breathing=70; }
-gsap.ticker.add(()=>{
-  if(!FW) return;
-  const now=performance.now();
-  if(breathing>0){
-    breathing--;
-    for(let k=0;k<2;k++) breathe(bx+(Math.random()-.5)*FH*.3, by+(Math.random()-.5)*FH*.15, .5+Math.random()*.25, .07);
-  } else if(hovering && now-stillSince>900){
-    breathe(bx,by,.42,.035);
-  }
-  evap+=hovering?.0008:.006;
-  if(evap>=.03){ fx.globalCompositeOperation='destination-out'; fx.fillStyle='rgba(0,0,0,.03)'; fx.fillRect(0,0,FW,FH); fx.globalCompositeOperation='source-over'; evap=0; }
-  if(!cleared && !hovering && breathing<=0 && now-lastBreath>9000){ fx.clearRect(0,0,FW,FH); cleared=true; }
-});
+    <!-- 2 · STATEMENT (word reveal over spray lines) -->
+    <section class="statement theme-dark" data-spray="11" aria-label="What 4STRO is about">
+      <p class="statement__text" data-words>No frame in your view. Nothing in the way. Just the slope, the light, and the line you picked at the top.</p>
+    </section>
 
-/* ===== TEXT SCRAMBLE ===== */
-function scramble(el, text, dur=900){
-  const chars='4STRO#/\\_<>*+=!?01';
-  const t0=performance.now();
-  (function f(now){
-    const p=Math.min((now-t0)/dur,1);
-    el.textContent=text.split('').map((c,i)=> c===' ' ? ' ' : (i/text.length < p ? c : chars[Math.random()*chars.length|0])).join('');
-    if(p<1) requestAnimationFrame(f);
-  })(t0);
-}
-const subs=["Something's being built.","Not yet. Soon.","Built different.","Stay locked in.","System offline."];
-let si=0;
-setInterval(()=>{ si=(si+1)%subs.length; const s=document.getElementById('sub'); s.firstChild.textContent=''; scramble(s.firstChild,subs[si]+' ',700); },4200);
+    <!-- 3 · BANNER: speeds up and tilts with your scroll -->
+    <div class="band theme-light" aria-hidden="true">
+      <div class="drips" data-drips="3" data-max="46"></div>
+      <div class="band__row" data-dir="1">
+        <div class="band__inner">
+          <span>Snow goggles</span><i class="tag-mark"></i><span>Frameless lens</span><i class="tag-mark"></i><span>First chair</span><i class="tag-mark"></i><span>4STRO Vision</span><i class="tag-mark"></i>
+        </div>
+      </div>
+    </div>
 
-/* ===== CLOCK + BUILD % ===== */
-function tick(){
-  try{ document.getElementById('clock').textContent=new Date().toLocaleTimeString('en-GB',{timeZone:'Europe/Madrid',hour12:false}); }
-  catch(e){ document.getElementById('clock').textContent=new Date().toLocaleTimeString('en-GB',{hour12:false}); }
-}
-tick(); setInterval(tick,1000);
+    <!-- 4 · BUILD (marker callouts that follow the spec rows) -->
+    <section class="build theme-dark" id="build" tabindex="-1" data-spray="23" aria-labelledby="build-title">
+      <div class="drips" data-drips="5"></div>
+      <div class="build__head">
+        <p class="label">Build</p>
+        <h2 id="build-title" class="h1">Made for cold, fast, bright days.</h2>
+      </div>
+      <div class="build__grid">
+        <figure class="build__media glare-wrap">
+          <div class="anno">
+            <img src="assets/view-34-right.webp" width="651" height="488" loading="lazy" decoding="async"
+                 alt="The 4STRO goggle from a three-quarter angle, with hand-drawn notes pointing to the logo on the lens, the top vents, the soft foam, the frameless lens and the embroidered strap">
+            <svg class="anno__lines" viewBox="0 0 651 488" aria-hidden="true" focusable="false">
+              <g data-c="logo"><path pathLength="1" d="M72 58Q84 100 124 118"/><path pathLength="1" d="M117 109L124 118L113 119"/></g>
+              <g data-c="vents"><path pathLength="1" d="M300 50Q309 95 286 134"/><path pathLength="1" d="M295 128L286 134L286 123"/></g>
+              <g data-c="foam"><path pathLength="1" d="M470 92Q458 131 424 152"/><path pathLength="1" d="M435 151L424 152L429 142"/></g>
+              <g data-c="strap"><path pathLength="1" d="M536 400Q558 372 552 338"/><path pathLength="1" d="M548 348L552 338L559 347"/></g>
+              <g data-c="lens"><path pathLength="1" d="M150 420Q157 368 196 332"/><path pathLength="1" d="M185 335L196 332L192 342"/></g>
+            </svg>
+            <span class="anno__label marker" data-c="logo" style="--x:2%;--y:3.5%" aria-hidden="true">logo on the lens</span>
+            <span class="anno__label marker" data-c="vents" style="--x:40%;--y:2%" aria-hidden="true">top vents</span>
+            <span class="anno__label marker" data-c="foam" style="--x:66%;--y:10%" aria-hidden="true">soft foam</span>
+            <span class="anno__label marker" data-c="strap" style="--x:70%;--y:83%" aria-hidden="true">stitched tag</span>
+            <span class="anno__label marker" data-c="lens" style="--x:9%;--y:87%" aria-hidden="true">frameless lens</span>
+          </div>
+          <span class="glare" aria-hidden="true"></span>
+        </figure>
+        <dl class="specs">
+          <div class="spec" data-c="lens logo">
+            <dt class="label">Lens</dt>
+            <dd><strong>Frameless spherical lens.</strong> Curved side to side and top to bottom, and edge to edge, so your view is wide and your side vision isn't boxed in by a frame.</dd>
+          </div>
+          <div class="spec" data-c="vents">
+            <dt class="label">Airflow</dt>
+            <dd><strong>Vents across the top edge.</strong> Air moves over the inside of the lens to help keep it clear on the climb and the run.</dd>
+          </div>
+          <div class="spec" data-c="strap">
+            <dt class="label">Strap</dt>
+            <dd><strong>Wide strap, logo stitched in.</strong> The 4STRO tag is embroidered in white on both sides, with buckles to adjust the length and silicone lines inside to grip your helmet.</dd>
+          </div>
+          <div class="spec" data-c="foam">
+            <dt class="label">Face foam</dt>
+            <dd><strong>Three layers of soft foam.</strong> A padded lining with a fleece face runs all the way round, cushions the frame and wicks away sweat.</dd>
+          </div>
+          <div class="spec" data-c="lens">
+            <dt class="label">Anti-fog</dt>
+            <dd><strong>Double lens, coated inside.</strong> Two layers with a sealed air gap and an anti-fog coating on the inner lens help keep your view clear on cold days.</dd>
+          </div>
+          <div class="spec" data-c="lens">
+            <dt class="label">Tint</dt>
+            <dd><strong>Black mirror, category 3.</strong> Lets 12% of the light through (VLT) for bright, sunny days, with 100% UV protection (UV400) and a scratch-resistant outer coat.</dd>
+          </div>
+          <div class="spec" data-c="foam strap">
+            <dt class="label">Fit</dt>
+            <dd><strong>Medium to large faces.</strong> Sits snugly with most helmets and leaves room for most glasses underneath (OTG).</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
 
-/* ===== HAND-DRAWN DIGITS (same strokes as the logo; the 4 is the logo's 4) ===== */
-const GLYPH={
-  '0':[[[36,0],[6,48],[30,100],[64,52],[30,-6]]],
-  '1':[[[16,24],[38,0]],[[36,-4],[42,100]]],
-  '2':[[[6,20],[34,0],[60,20],[6,100],[66,94]]],
-  '3':[[[4,4],[60,8],[24,46],[62,72],[30,100],[2,90]]],
-  '4':[[[1,67],[36,0],[62,100]],[[0,67],[75,30]]],
-  '5':[[[64,0],[12,6],[8,48],[56,54],[60,88],[8,100]]],
-  '6':[[[54,0],[8,60],[22,100],[60,86],[52,54],[6,62]]],
-  '7':[[[2,8],[68,0]],[[62,-2],[22,100]],[[22,54],[60,46]]],
-  '8':[[[34,0],[10,24],[34,48],[58,24],[30,-4]],[[34,46],[6,74],[32,100],[62,72],[30,42]]],
-  '9':[[[58,44],[14,42],[10,8],[54,0],[58,44],[28,100]]]
-};
-function glyph(ch){
-  return '<svg viewBox="-6 -8 82 116">'+(GLYPH[ch]||[]).map(s=>'<path pathLength="1" class="dr" d="M'+s.map(p=>p.join(' ')).join(' L')+'"/>').join('')+'</svg>';
-}
-function setNum(id,str){
-  const el=document.getElementById(id);
-  if(el._v===str) return;
-  if(!el._v || el.children.length!==str.length){
-    el.innerHTML=[...str].map(c=>'<var data-c="'+c+'">'+glyph(c)+'</var>').join('');
-  } else {
-    [...str].forEach((c,i)=>{ const v=el.children[i]; if(v.dataset.c!==c){ v.dataset.c=c; v.innerHTML=glyph(c); } });
-  }
-  el._v=str; el.setAttribute('aria-label',str);
-}
+    <!-- 4b · CLEAR VIEW: wipe the fog off the lens -->
+    <section class="clear theme-dark" id="clear" tabindex="-1" data-spray="29" aria-labelledby="clear-title">
+      <div class="clear__head">
+        <p class="label">Anti-fog</p>
+        <h2 id="clear-title" class="h1">Lose the fog.</h2>
+        <p class="clear__lede">Wipe the lens to clear it. On the mountain, a sealed double lens and an anti-fog coating help stop it fogging up in the first place.</p>
+      </div>
+      <div class="clear__goggle">
+        <img src="assets/goggles-sticker.webp" srcset="assets/goggles-sticker-960.webp 960w, assets/goggles-sticker.webp 1675w" sizes="(min-width: 1240px) 1180px, (max-width: 700px) 128vw, 95vw" width="1675" height="810" loading="lazy" decoding="async" alt="">
+          <svg class="clear__view" viewBox="0 0 1675 810" aria-hidden="true" focusable="false">
+            <defs>
+              <clipPath id="clear-lens"><path d="M222 272C221 267 224 258 226 250C228 242 231 233 235 224C239 215 244 205 250 195C256 185 262 175 270 166C278 157 287 147 300 140C313 133 333 129 350 122C367 115 375 108 400 100C425 92 467 83 500 77C533 71 567 66 600 62C633 58 661 58 700 56C739 54 789 53 833 53C877 53 927 54 966 56C1005 58 1033 58 1066 62C1099 66 1133 71 1166 77C1199 83 1235 92 1266 100C1297 108 1328 116 1350 127C1372 138 1388 155 1400 167C1412 179 1416 187 1422 197C1428 207 1434 218 1438 229C1442 240 1446 254 1446 262C1446 270 1442 271 1440 276C1438 281 1433 238 1431 292C1429 346 1431 544 1430 600C1429 656 1430 617 1426 625C1422 633 1417 638 1408 646C1399 654 1384 665 1372 674C1360 683 1350 692 1333 700C1316 708 1291 718 1270 725C1249 732 1233 741 1205 745C1177 749 1134 750 1100 750C1066 750 1020 749 1000 747C980 745 988 744 982 740C976 736 968 728 962 722C956 716 949 709 943 702C937 695 930 688 924 680C918 672 911 664 905 656C899 648 892 640 886 632C880 624 872 616 866 610C860 604 856 598 848 596C840 594 824 594 816 596C808 598 805 604 799 610C793 616 786 624 779 632C772 640 766 648 760 656C754 664 747 672 741 680C735 688 728 695 722 702C716 709 709 716 703 722C697 728 690 736 684 740C678 744 686 745 666 747C646 749 600 750 566 750C532 750 489 749 461 745C433 741 417 732 396 725C375 718 350 708 333 700C316 692 308 684 296 675C284 666 270 656 262 648C254 640 249 634 245 627C241 620 239 661 238 605C237 549 238 346 237 292C236 238 234 281 232 278C230 275 223 277 222 272Z"/></clipPath>
+              <clipPath id="clear-caps"><path d="M150 0H1530V437L1530 437 1500 429 1470 428 1440 426 1410 428 1380 424 1350 436 1320 436 1290 427 1260 431 1230 412 1200 422 1170 417 1140 426 1110 408 1080 421 1050 423 1020 404 990 403 960 418 930 397 900 399 870 411 840 399 810 415 780 400 750 415 720 419 690 404 660 403 630 399 600 414 570 414 540 408 510 415 480 407 450 428 420 424 390 432 360 423 330 414 300 438 270 436 240 443 210 442 180 444 150 444Z"/></clipPath>
+              <linearGradient id="clear-sky" x1="0" y1="40" x2="0" y2="500" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#a9adb1"/><stop offset=".6" stop-color="#e9ebec"/><stop offset="1" stop-color="#fff"/></linearGradient>
+              <radialGradient id="clear-sun" cx="1180" cy="170" r="300" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset=".18" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+              <linearGradient id="clear-haze" x1="0" y1="380" x2="0" y2="560" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".55" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+              <linearGradient id="clear-snow" x1="0" y1="500" x2="0" y2="800" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d9dcdf"/></linearGradient>
+              <radialGradient id="clear-tint" cx="833" cy="400" r="720" gradientUnits="userSpaceOnUse"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>
+              <linearGradient id="clear-shine"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+            </defs>
+            <g clip-path="url(#clear-lens)">
+              <rect x="150" y="0" width="1380" height="810" fill="url(#clear-sky)"/>
+              <circle cx="1180" cy="170" r="300" fill="url(#clear-sun)"/>
+              <path d="M150 810V366L150 366 160 373 170 382 180 387 190 395 200 401 210 396 220 386 230 377 240 373 250 364 260 355 270 346 280 336 290 327 300 319 310 310 320 309 330 314 340 324 350 328 360 338 370 344 380 346 390 355 400 366 410 370 420 380 430 377 440 367 450 362 460 355 470 344 480 335 490 329 500 325 510 331 520 334 530 342 540 344 550 338 560 336 570 327 580 323 590 317 600 310 610 307 620 298 630 295 640 286 650 283 660 276 670 270 680 269 690 265 700 267 710 276 720 278 730 284 740 292 750 296 760 298 770 309 780 310 790 316 800 324 810 327 820 332 830 322 840 330 850 342 860 349 870 360 880 365 890 371 900 380 910 383 920 389 930 395 940 391 950 391 960 395 970 388 980 374 990 364 1000 358 1010 349 1020 335 1030 336 1040 346 1050 355 1060 364 1070 372 1080 382 1090 398 1100 395 1110 398 1120 390 1130 385 1140 376 1150 367 1160 358 1170 354 1180 342 1190 336 1200 330 1210 324 1220 315 1230 306 1240 302 1250 290 1260 281 1270 291 1280 301 1290 307 1300 317 1310 326 1320 336 1330 342 1340 352 1350 364 1360 368 1370 359 1380 352 1390 355 1400 360 1410 368 1420 376 1430 378 1440 371 1450 368 1460 356 1470 355 1480 348 1490 344 1500 345 1510 356 1520 357 1530 367V810Z" fill="#b9bcbf"/>
+              <path d="M150 810V441L150 441 160 448 170 460 180 471 190 478 200 486 210 497 220 494 230 491 240 484 250 479 260 465 270 456 280 447 290 442 300 451 310 461 320 467 330 457 340 451 350 444 360 437 370 435 380 427 390 418 400 411 410 410 420 403 430 400 440 400 450 408 460 416 470 419 480 427 490 426 500 429 510 415 520 411 530 402 540 401 550 405 560 413 570 417 580 424 590 427 600 436 610 440 620 442 630 453 640 454 650 447 660 440 670 438 680 430 690 435 700 441 710 440 720 444 730 453 740 455 750 464 760 471 770 461 780 455 790 451 800 440 810 431 820 428 830 420 840 413 850 404 860 394 870 403 880 412 890 418 900 422 910 430 920 439 930 449 940 453 950 448 960 445 970 434 980 433 990 426 1000 422 1010 420 1020 410 1030 411 1040 400 1050 409 1060 415 1070 418 1080 426 1090 431 1100 436 1110 444 1120 444 1130 453 1140 457 1150 444 1160 442 1170 429 1180 425 1190 413 1200 408 1210 400 1220 389 1230 398 1240 406 1250 416 1260 424 1270 433 1280 435 1290 427 1300 425 1310 413 1320 413 1330 407 1340 398 1350 394 1360 387 1370 380 1380 372 1390 370 1400 377 1410 385 1420 398 1430 400 1440 408 1450 416 1460 427 1470 432 1480 440 1490 446 1500 454 1510 460 1520 468 1530 461V810Z" fill="#6f7377"/>
+              <path d="M150 810V441L150 441 160 448 170 460 180 471 190 478 200 486 210 497 220 494 230 491 240 484 250 479 260 465 270 456 280 447 290 442 300 451 310 461 320 467 330 457 340 451 350 444 360 437 370 435 380 427 390 418 400 411 410 410 420 403 430 400 440 400 450 408 460 416 470 419 480 427 490 426 500 429 510 415 520 411 530 402 540 401 550 405 560 413 570 417 580 424 590 427 600 436 610 440 620 442 630 453 640 454 650 447 660 440 670 438 680 430 690 435 700 441 710 440 720 444 730 453 740 455 750 464 760 471 770 461 780 455 790 451 800 440 810 431 820 428 830 420 840 413 850 404 860 394 870 403 880 412 890 418 900 422 910 430 920 439 930 449 940 453 950 448 960 445 970 434 980 433 990 426 1000 422 1010 420 1020 410 1030 411 1040 400 1050 409 1060 415 1070 418 1080 426 1090 431 1100 436 1110 444 1120 444 1130 453 1140 457 1150 444 1160 442 1170 429 1180 425 1190 413 1200 408 1210 400 1220 389 1230 398 1240 406 1250 416 1260 424 1270 433 1280 435 1290 427 1300 425 1310 413 1320 413 1330 407 1340 398 1350 394 1360 387 1370 380 1380 372 1390 370 1400 377 1410 385 1420 398 1430 400 1440 408 1450 416 1460 427 1470 432 1480 440 1490 446 1500 454 1510 460 1520 468 1530 461V810Z" fill="#f6f7f8" clip-path="url(#clear-caps)"/>
+              <rect x="150" y="380" width="1380" height="180" fill="url(#clear-haze)"/>
+              <path d="M150 810V600L150 600 170 595 190 590 210 585 230 580 250 576 270 571 290 566 310 562 330 557 350 553 370 549 390 545 410 542 430 538 450 535 470 532 490 529 510 527 530 524 550 522 570 521 590 519 610 518 630 517 650 517 670 517 690 517 710 517 730 518 750 519 770 520 790 522 810 524 830 526 850 529 870 531 890 534 910 538 930 541 950 545 970 549 990 553 1010 558 1030 563 1050 567 1070 572 1090 578 1110 583 1130 588 1150 594 1170 600 1190 605 1210 611 1230 617 1250 623 1270 624 1290 625 1310 625 1330 626 1350 626 1370 627 1390 627 1410 627 1430 628 1450 628 1470 629 1490 629 1510 630 1530 630V810Z" fill="url(#clear-snow)"/>
+              <path d="M180 568L196 606H164ZM196 590L207 617H185ZM218 584L230 612H206ZM241 569L253 596H230ZM261 553L278 593H244ZM287 540L301 574H273ZM303 524L326 579H279ZM326 543L342 581H310ZM352 524L367 560H337ZM377 532L393 572H360ZM392 523L406 556H378ZM411 535L424 567H397ZM1290 624L1302 652H1278ZM1310 615L1321 642H1299ZM1331 624L1343 654H1318ZM1354 589L1373 633H1336ZM1383 610L1394 636H1372ZM1398 618L1409 645H1387ZM1413 588L1437 644H1390ZM1434 596L1454 642H1415ZM1450 616L1463 647H1436Z" fill="#2b2d2f"/>
+              <path class="clear__line" pathLength="1" d="M712 520 683 531 668 548 648 592 638 601 618 606 576 607 566 612 560 622 560 690 557 698 553 702 544 704 521 698 465 674 453 671 447 673 443 677 442 684 446 705 479 796 481 811 479 816 473 818 465 816 438 801 340 732 322 723 314 722"/>
+              <rect x="150" y="0" width="1380" height="810" fill="url(#clear-tint)"/>
+              <rect x="-90" y="-300" width="180" height="1400" fill="url(#clear-shine)" transform="translate(520 0) rotate(20)"/>
+            </g>
+          </svg>
+        <canvas class="clear__fog" aria-hidden="true"></canvas>
+      </div>
+      <div class="clear__ui">
+        <button class="btn btn--secondary btn--sm" type="button" data-fog hidden>Clear the fog</button>
+        <p class="visually-hidden" role="status" data-fog-status></p>
+      </div>
+    </section>
 
-/* ===== COUNTDOWN to 11 Dec 2026, 00:00 Madrid ===== */
-const DROP=new Date('2026-12-11T00:00:00+01:00').getTime();
-const pad=n=>String(n).padStart(2,'0');
-let cdLive=false;
-function countdown(){
-  const ms=DROP-Date.now();
-  if(ms<=0){
-    if(!cdLive){ cdLive=true; document.getElementById('cd').innerHTML='<div class="live">OUT NOW</div>'; }
-    return;
-  }
-  const s=Math.floor(ms/1000);
-  setNum('cdD',pad(Math.floor(s/86400)));
-  setNum('cdH',pad(Math.floor(s%86400/3600)));
-  setNum('cdM',pad(Math.floor(s%3600/60)));
-  setNum('cdS',pad(s%60));
-}
-/* ===== ERROR: glitching word in the logo hand (replaces the countdown) ===== */
-const EG=Object.assign({},GLYPH,{
-  'E':[[[54,2],[6,6],[8,100],[58,96]],[[6,50],[46,46]]],
-  'R':[[[2,3],[7,100]],[[2,3],[51,16],[5,56]],[[17,51],[58,98]]],
-  'O':[[[23,2],[0,53],[21,104],[48,55],[20,-4]]]
-});
-const EW={'E':58,'R':58,'O':48,'0':66,'3':62};
-const errBox=document.getElementById('err');
-function buildErr(word){
-  let x=0,html='';
-  for(const ch of word){
-    html+=(EG[ch]||[]).map(s=>'<path d="M'+s.map(p=>(p[0]+x)+' '+p[1]).join(' L')+'"/>').join('');
-    x+=(EW[ch]||60)+22;
-  }
-  const vw=x-22+16;
-  ['errMain','errR','errC'].forEach(id=>{ const s=document.getElementById(id); s.setAttribute('viewBox','-8 -10 '+vw+' 120'); s.innerHTML=html; });
-  errBox.style.aspectRatio=vw+'/120';
-}
-buildErr('ERROR');
-function glitchErr(k=1){
-  const tl=gsap.timeline();
-  for(let i=0;i<7;i++){
-    const a=Math.random()*70, b=Math.random()*(90-a);
-    tl.set('#errR',{opacity:.9,x:(Math.random()*16-8)*k,y:(Math.random()*6-3)*k},i*.045)
-      .set('#errC',{opacity:.7,x:(Math.random()*-16+8)*k,y:(Math.random()*6-3)*k},i*.045)
-      .set('#errMain',{x:(Math.random()*10-5)*k,skewX:(Math.random()*12-6)*k,clipPath:Math.random()<.6?`inset(${a}% 0 ${b}% 0)`:'inset(0% 0 0% 0)'},i*.045);
-  }
-  if(Math.random()<.45) tl.call(()=>buildErr(Math.random()<.5?'3RR0R':'ERR0R'),null,.1).call(()=>buildErr('ERROR'),null,.28);
-  tl.set(['#errR','#errC'],{opacity:0,x:0,y:0},.34).set('#errMain',{x:0,skewX:0,clipPath:'inset(0% 0 0% 0)'},.34);
-  return tl;
-}
-if(!calm){
-  (function loopErr(){ gsap.delayedCall(.5+Math.random()*1.8,()=>{ glitchErr(Math.random()*.9+.5); loopErr(); }); })();
-  setInterval(()=>{ if(Math.random()<.3) gsap.fromTo(errBox,{opacity:.15},{opacity:1,duration:.18,ease:'steps(3)'}); },2600);
-}
-const build={v:0};
-gsap.to(build,{v:87,duration:6,delay:1.5,ease:'power2.out',onUpdate(){
-  document.getElementById('pct').textContent=String(Math.floor(build.v)).padStart(2,'0');
-  document.getElementById('barfill').style.width=build.v+'%';
-}});
+    <!-- 5 · EVERY ANGLE (pinned sideways on desktop, swipe on phones) -->
+    <section class="angles theme-light" id="angles" tabindex="-1" data-spray="37" aria-labelledby="angles-title">
+      <div class="drips" data-drips="7"></div>
+      <div class="angles__head">
+        <div class="angles__title">
+          <p class="label">Every angle</p>
+          <h2 id="angles-title" class="h1">Turn it around.</h2>
+        </div>
+        <div class="angles__ctrl">
+          <p class="angles__count" aria-hidden="true"><b data-angle-count>01</b> / 06</p>
+          <span class="angles__bar" aria-hidden="true"><i data-angle-bar></i></span>
+          <button class="round-btn" type="button" data-angle-step="-1" aria-label="Previous view">←</button>
+          <button class="round-btn" type="button" data-angle-step="1" aria-label="Next view">→</button>
+        </div>
+      </div>
+      <ul class="angles__track" role="list" aria-label="Six views of the goggle">
+        <li class="angle"><div class="angle__paper"><img src="assets/view-front-34.webp" width="809" height="606" alt="Front view with the logo across the top of the lens" loading="lazy" decoding="async"><p><span class="label">01</span> Logo across the lens</p></div></li>
+        <li class="angle"><div class="angle__paper"><img src="assets/view-34-right.webp" width="651" height="488" alt="Three-quarter view of the goggle" loading="lazy" decoding="async"><p><span class="label">02</span> Curved, frameless lens</p></div></li>
+        <li class="angle"><div class="angle__paper"><img src="assets/view-side.webp" width="620" height="465" alt="Side view showing the embroidered strap and buckle" loading="lazy" decoding="async"><p><span class="label">03</span> Embroidered strap</p></div></li>
+        <li class="angle"><div class="angle__paper"><img src="assets/view-back.webp" width="629" height="471" alt="Rear view showing the inside of the goggle" loading="lazy" decoding="async"><p><span class="label">04</span> Inside view</p></div></li>
+        <li class="angle"><div class="angle__paper"><img src="assets/view-top.webp" width="603" height="452" alt="View from above showing the foam lining and strap loop" loading="lazy" decoding="async"><p><span class="label">05</span> Foam lining</p></div></li>
+        <li class="angle"><div class="angle__paper"><img src="assets/view-rear-34.webp" width="611" height="458" alt="Rear three-quarter view" loading="lazy" decoding="async"><p><span class="label">06</span> Adjustable fit</p></div></li>
+      </ul>
+    </section>
 
-/* ===== NOTIFY: each sign-up is emailed to the owner through FormSubmit ===== */
-// After activating FormSubmit, swap the email below for the random code FormSubmit gives you
-const SIGNUP_ENDPOINT='https://formsubmit.co/ajax/manuelquesada2010@hotmail.com';
-const toast=document.getElementById('toast');
-function say(msg,ms=2400){ toast.textContent=msg; toast.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>toast.classList.remove('on'),ms); }
-const form=document.getElementById('notify'), emailIn=document.getElementById('email'), btn=document.getElementById('notifyBtn');
-function markJoined(email){
-  form.classList.add('done'); emailIn.value=email; emailIn.readOnly=true;
-  btn.textContent='On the list'; btn.disabled=true;
-}
-try{ const j=localStorage.getItem('4stro_joined'); if(j) markJoined(j); }catch(e){}
-form.addEventListener('submit',async e=>{
-  e.preventDefault();
-  const email=emailIn.value.trim().toLowerCase();
-  if(!email) return;
-  if(document.getElementById('hp').value){ markJoined(email); return; } // bot trap
-  btn.disabled=true; btn.textContent='Saving…';
-  try{
-    const r=await fetch(SIGNUP_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
-      body:JSON.stringify({email,_subject:'New 4STRO sign-up',_template:'table',_captcha:'false',signed_up:new Date().toLocaleString('en-GB',{timeZone:'Europe/Madrid'}),page:location.href})});
-    const j=await r.json().catch(()=>({}));
-    if(!r.ok||String(j.success)!=='true') throw new Error(j.message||'failed');
-    markJoined(email); try{ localStorage.setItem('4stro_joined',email); }catch(_){}
-    say("You're on the list"); glitch(2); pulse(1.2);
-  }catch(err){
-    btn.disabled=false; btn.textContent='Notify';
-    const m=String(err&&err.message||'');
-    // FormSubmit says this until the owner clicks the activation link it emails them
-    if(/activat/i.test(m)) say('Almost ready. Sign-ups open very soon',3600);
-    else say("Couldn't save. Try again.",2800);
-    console.warn('Sign-up failed:',m);
-  }
-});
+    <!-- 6 · STICKER WALL (drag them around, or shuffle) -->
+    <section class="stickers theme-dark" data-spray="51" aria-labelledby="stickers-title">
+      <div class="drips" data-drips="9"></div>
+      <div class="stickers__head">
+        <div>
+          <p class="label">Sticker wall</p>
+          <h2 id="stickers-title" class="h1">Leave your <span class="scribbled">mark.<svg class="scribble scribble--under" viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path pathLength="1" d="M4 15C52 7 118 5 196 9"/><path pathLength="1" d="M28 21C80 15 136 15 186 18"/></svg></span></h2>
+          <p class="stickers__hint">Pick the stickers up and move them around.</p>
+        </div>
+        <button class="btn btn--secondary btn--sm" type="button" data-shuffle>Shuffle the stickers</button>
+      </div>
+      <div class="stickers__wall" aria-hidden="true">
+        <img class="sticker" src="assets/sticker-tag.webp" alt="" style="--x:4%;--y:16%;--w:clamp(170px,26vw,360px);--r:-8deg" draggable="false">
+        <span class="sticker sticker--text sticker--black" style="--x:36%;--y:4%;--r:4deg">Snow goggles</span>
+        <img class="sticker" src="assets/sticker-smiley-dark.webp" alt="" style="--x:68%;--y:6%;--w:clamp(76px,9vw,130px);--r:12deg" draggable="false">
+        <span class="sticker sticker--text sticker--round" style="--x:80%;--y:30%;--r:-10deg">Black<br>/ Black</span>
+        <img class="sticker" src="assets/sticker-tag-dark.webp" alt="" style="--x:46%;--y:44%;--w:clamp(180px,25vw,350px);--r:7deg" draggable="false">
+        <span class="sticker sticker--text" style="--x:24%;--y:42%;--r:-5deg">Frameless</span>
+        <img class="sticker" src="assets/sticker-smiley.webp" alt="" style="--x:10%;--y:60%;--w:clamp(72px,8vw,120px);--r:-14deg" draggable="false">
+        <span class="sticker sticker--text sticker--star" style="--x:84%;--y:70%;--r:0deg">✦</span>
+        <span class="sticker sticker--text sticker--black" style="--x:30%;--y:80%;--r:-3deg">First chair</span>
+      </div>
+    </section>
 
-/* ===== THREE.JS: drifting snow powder, mountains + falling snow ===== */
-const canvas=document.getElementById('gl');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:true});
-renderer.setClearColor(0x000000,0);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
-const scene=new THREE.Scene(), cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
-const uni={uTime:{value:0},uRes:{value:new THREE.Vector2()},uMouse:{value:new THREE.Vector2(.5,.5)},uPulse:{value:0},uGust:{value:0},uWind:{value:0}};
-const mat=new THREE.ShaderMaterial({uniforms:uni,
-  vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position,1.);}`,
-  fragmentShader:`
-  precision highp float;
-  varying vec2 vUv; uniform float uTime,uPulse,uGust,uWind; uniform vec2 uRes,uMouse;
-  float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-  float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
-    return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-  float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*n(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}
-  float rn(float x){float v=0.,a=.55;for(int i=0;i<5;i++){float k=n(vec2(x,1.7*float(i)));v+=a*(1.-abs(k*2.-1.));x*=2.1;a*=.48;}return v;}
-  vec3 peak(vec3 col,float y,float h,float x,vec3 cb,float haze,vec3 hz){
-    float a=1.-smoothstep(h-.003,h,y);
-    float grit=n(vec2(x*38.,y*7.));
-    float snow=smoothstep(h-.13,h-.04,y)*(.55+.45*n(vec2(x*22.,y*26.)));
-    snow=max(snow,smoothstep(.62,.7,n(vec2(x*9.,y*14.)))*.8);
-    vec3 lc=mix(cb*(.9+.12*grit),vec3(.97,.98,1.),clamp(snow,0.,1.));
-    lc+=vec3(.06)*smoothstep(h-.008,h,y);
-    float mist=1.-smoothstep(h-.3,h-.05,y);
-    lc=mix(lc,hz,clamp(haze+mist*.45,0.,1.));
-    return mix(col,lc,a);
-  }
-  void main(){
-    vec2 uv=vUv; vec2 p=(uv-.5)*vec2(uRes.x/uRes.y,1.);
-    vec2 m=(uMouse-.5)*vec2(uRes.x/uRes.y,1.);
-    float t=uTime*.06;
-    float dm=length(p-m);
-    vec2 q=vec2(fbm(p*1.6+t),fbm(p*1.6-t+3.1));
-    vec2 r=vec2(fbm(p*2.+q*2.+vec2(1.7,9.2)+t*1.5),fbm(p*2.+q*2.+vec2(8.3,2.8)-t));
-    float f=fbm(p*1.8-vec2(uWind,uWind*.15)+r*2.2 + (m-p)*.35*exp(-dm*3.));
-    float ring=exp(-pow((dm-uPulse*1.6)*8.,2.))*(1.-uPulse)*1.2;
-    float glow=exp(-dm*2.4)*.35;
-    vec3 ice=vec3(.25,.53,.77);
-    vec3 col=vec3(.80,.845,.895);
-    col=mix(col,vec3(.93,.95,.97),smoothstep(.28,.66,f));
-    col=mix(col,vec3(1.),smoothstep(.6,.95,f));
-    col+=vec3(.5)*glow;
-    col+=ice*ring*.4;
-    col=mix(col,vec3(1.),uGust*.55*exp(-length(p*vec2(.55,1.3))*2.2)*smoothstep(.3,.8,f+.2));
-    float ax=uv.x*uRes.x/uRes.y, mx=uMouse.x-.5; vec3 hz=vec3(.9,.925,.95);
-    float x1=ax*1.1+3.-mx*.05, x2=ax*1.6+11.-mx*.12, x3=ax*2.3+27.-mx*.25;
-    col=peak(col,uv.y,.22+.30*rn(x1),x1,vec3(.72,.78,.85),.5,hz);
-    col=peak(col,uv.y,.13+.24*rn(x2),x2,vec3(.6,.67,.75),.28,hz);
-    col=peak(col,uv.y,.04+.15*rn(x3),x3,vec3(.47,.54,.63),.1,hz);
-    col=mix(col,vec3(.97,.98,.99),smoothstep(.55,.9,f)*(.3+uGust*.3)*(1.-smoothstep(0.,.45,uv.y)));
-    col=mix(col,hz,(1.-smoothstep(0.,.12,uv.y))*.55);
-    col=mix(col,vec3(.66,.73,.81),smoothstep(.5,1.25,length(p*vec2(.8,1.))));
-    gl_FragColor=vec4(col,1.);
-  }`});
-scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),mat));
+    <!-- 7 · THE GOGGLE (turn it) -->
+    <section class="product theme-light" id="goggle" tabindex="-1" aria-labelledby="product-title">
+      <div class="drips" data-drips="13"></div>
+      <div class="product__media">
+        <div class="spin glare-wrap" tabindex="0" role="slider" aria-label="Turn the goggle" aria-orientation="horizontal"
+             aria-valuemin="1" aria-valuemax="6" aria-valuenow="1" aria-valuetext="Front" aria-describedby="spin-help">
+          <img class="spin__frame is-active" src="assets/view-front-34.webp" width="809" height="606" alt="" data-name="Front" loading="lazy" decoding="async">
+          <img class="spin__frame" src="assets/view-34-right.webp" width="651" height="488" alt="" data-name="Three-quarter" loading="lazy" decoding="async">
+          <img class="spin__frame" src="assets/view-side.webp" width="620" height="465" alt="" data-name="Side" loading="lazy" decoding="async">
+          <img class="spin__frame" src="assets/view-rear-34.webp" width="611" height="458" alt="" data-name="Rear three-quarter" loading="lazy" decoding="async">
+          <img class="spin__frame" src="assets/view-back.webp" width="629" height="471" alt="" data-name="Back" loading="lazy" decoding="async">
+          <img class="spin__frame" src="assets/view-top.webp" width="603" height="452" alt="" data-name="Top" loading="lazy" decoding="async">
+          <span class="glare" aria-hidden="true"></span>
+          <p class="spin__hint marker" aria-hidden="true">
+            drag to turn
+            <svg viewBox="0 0 80 60" focusable="false"><path d="M6 8C30 4 56 14 60 34C62 44 54 50 46 44"/><path d="M50 52L45 44L54 41"/></svg>
+          </p>
+        </div>
+        <p id="spin-help" class="visually-hidden">Use the left and right arrow keys to turn the goggle.</p>
+        <div class="spin__ui">
+          <button class="round-btn" type="button" data-step="-1" aria-label="Previous angle">←</button>
+          <div class="spin__mid">
+            <p class="spin__name"><span class="label" data-spin-count>1 / 6</span> <span data-spin-name>Front</span></p>
+            <div class="spin__ticks" aria-hidden="true">
+              <span data-tick="0" title="Front"></span><span data-tick="1" title="Three-quarter"></span><span data-tick="2" title="Side"></span><span data-tick="3" title="Rear three-quarter"></span><span data-tick="4" title="Back"></span><span data-tick="5" title="Top"></span>
+            </div>
+          </div>
+          <button class="round-btn" type="button" data-step="1" aria-label="Next angle">→</button>
+        </div>
+      </div>
+      <div class="product__info">
+        <p class="label">The goggle</p>
+        <h2 id="product-title" class="h1 product__title">
+          <span class="visually-hidden">4STRO Vision</span>
+          <span class="product__lockup" aria-hidden="true"><span class="tag product__wordmark"></span><span class="product__model">Vision</span></span>
+        </h2>
+        <p class="product__price"><span class="product__amount">€149<svg class="scribble scribble--circle" viewBox="0 0 300 110" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path pathLength="1" d="M58 22C110 4 230 6 276 34C300 50 290 84 236 96C170 110 70 106 30 86C2 72 8 40 44 26C84 10 150 8 190 12"/></svg></span> <span class="product__ship marker">ships late January</span></p>
+        <p class="product__colour"><span class="label">Colour</span> <span class="swatch__dot" aria-hidden="true"></span> Black</p>
+        <ul class="product__points">
+          <li>Frameless spherical double lens</li>
+          <li>Black mirror tint, category 3, 100% UV protection</li>
+          <li>Anti-fog inner lens and top-edge vents</li>
+          <li>Helmet-ready strap with the 4STRO tag stitched in</li>
+          <li>Triple-layer face foam with room for glasses</li>
+        </ul>
+        <a class="btn btn--primary" href="#list">Get on the list</a>
+      </div>
+    </section>
 
-const dustScene=new THREE.Scene(), dustCam=new THREE.PerspectiveCamera(50,1,.1,50); dustCam.position.z=6;
-const N=900, pos=new Float32Array(N*3);
-for(let i=0;i<N;i++){pos[i*3]=(Math.random()-.5)*16;pos[i*3+1]=(Math.random()-.5)*10;pos[i*3+2]=(Math.random()-.5)*8;}
-const spd=new Float32Array(N).map(()=>.18+Math.random()*.55);
-const dg=new THREE.BufferGeometry(); dg.setAttribute('position',new THREE.BufferAttribute(pos,3));
-const dust=new THREE.Points(dg,new THREE.PointsMaterial({color:0xffffff,size:.045,transparent:true,opacity:.95,depthWrite:false}));
-dustScene.add(dust);
-renderer.autoClear=false;
+    <!-- 8 · BANNER 2 (outline + solid, two directions) -->
+    <div class="band band--outline theme-dark" aria-hidden="true">
+      <div class="drips" data-drips="17" data-max="46"></div>
+      <div class="band__row" data-dir="-1">
+        <div class="band__inner">
+          <span>4STRO Vision</span><i class="tag-mark"></i><span>Black / Black</span><i class="tag-mark"></i><span>Leave your mark</span><i class="tag-mark"></i>
+        </div>
+      </div>
+      <div class="band__row band__row--solid" data-dir="1">
+        <div class="band__inner">
+          <span>Frameless lens</span><i class="tag-mark"></i><span>Ships late January</span><i class="tag-mark"></i><span>4STRO</span><i class="tag-mark"></i>
+        </div>
+      </div>
+    </div>
 
-function resize(){
-  renderer.setSize(innerWidth,innerHeight,false);
-  uni.uRes.value.set(innerWidth,innerHeight);
-  dustCam.aspect=innerWidth/innerHeight; dustCam.updateProjectionMatrix();
-}
-resize(); addEventListener('resize',resize);
+    <!-- PROOF: intentionally omitted until real reviews / riders / press exist -->
 
-function pulse(s=1){ gsap.fromTo(uni.uPulse,{value:0},{value:1,duration:1.6*s,ease:'power2.out'}); }
-addEventListener('pointerdown',e=>{
-  if(e.target.closest('form')) return;
-  pulse(); glitch(1.6);
-});
+    <!-- 9 · LIST / CTA -->
+    <section class="list theme-dark" id="list" tabindex="-1" data-spray="67" aria-labelledby="list-title">
+      <svg class="lift" viewBox="0 0 1600 300" preserveAspectRatio="xMidYMin slice" aria-hidden="true" focusable="false">
+        <path class="lift__cable" d="M-60 122.5Q800 146.7 1660 32.2"/>
+        <g class="lift__chair" transform="translate(1040 96.7) rotate(0) scale(.78) translate(-70 -7)">
+          <rect class="lift__grip" x="58" y="0" width="24" height="15" rx="4"/>
+          <path d="M70 15V58C70 70 50 72 50 86V128Q50 136 58 136H120M46 92V126M108 136L118 168H134M70 58Q120 60 122 104V122H108"/>
+        </g>
+      </svg>
+      <span class="tag-mark list__mark" aria-hidden="true"></span>
+      <h2 id="list-title" class="display">First chair.</h2>
+      <p class="list__lede">The Vision ships from late January. Get on the list and hear first when it drops.</p>
+      <form class="signup" data-signup novalidate>
+        <label class="visually-hidden" for="email">Email address</label>
+        <input id="email" name="email" type="email" autocomplete="email" placeholder="you@email.com" required aria-describedby="signup-msg">
+        <button class="btn btn--primary" type="submit">Join the list</button>
+        <p class="signup__msg" id="signup-msg" role="status" aria-live="polite"></p>
+      </form>
+      <p class="small list__alt">Or follow the drop on Instagram: <a href="https://www.instagram.com/4stro.goggles/">@4stro.goggles</a></p>
+    </section>
 
-const clock=new THREE.Clock();
-gsap.ticker.add(()=>{
-  const t=clock.getElapsedTime();
-  mouse.x+=(mouse.tx-mouse.x)*.06; mouse.y+=(mouse.ty-mouse.y)*.06;
-  uni.uTime.value=t; uni.uMouse.value.set(mouse.x,mouse.y);
-  const dt=Math.min(t-(gsap._snowT||t),.05); gsap._snowT=t;
-  const g=gust.v; wind+=g*dt*1.4; uni.uWind.value=wind; uni.uGust.value=g;
-  for(let i=0;i<N;i++){
-    pos[i*3+1]-=spd[i]*dt*(1+g*.9);
-    pos[i*3]+=Math.sin(t*.6+i)*.0015+g*dt*(3+spd[i]*9);
-    if(pos[i*3]>8)pos[i*3]-=16;
-    if(pos[i*3+1]<-5){pos[i*3+1]=5;pos[i*3]=(Math.random()-.5)*16;}
-  }
-  dg.attributes.position.needsUpdate=true;
-  dust.rotation.y=(mouse.x-.5)*.25; dust.rotation.x=(mouse.y-.5)*.15;
-  renderer.clear(); if(!vidOn) renderer.render(scene,cam); renderer.render(dustScene,dustCam); // with the video on, only the falling snow is drawn over it
-});
+    <!-- 10 · FAQ -->
+    <section class="faq theme-dark" id="faq" tabindex="-1" aria-labelledby="faq-title">
+      <h2 id="faq-title" class="h2">Questions</h2>
+      <div class="faq__list">
+        <details><summary>Will it fit over my helmet?</summary><p>Yes. The strap is long and adjustable, and silicone lines on the inside keep it in place on most helmets.</p></details>
+        <details><summary>Can I swap the lens?</summary><p>Not at launch. The Vision comes with one lens: a black mirror, category 3, made for bright, sunny days.</p></details>
+        <details><summary>Can I wear it over glasses?</summary><p>Yes, with most frames. The Vision is made to fit over glasses (OTG), with cut-outs in the foam for the arms. Very large frames may not fit.</p></details>
+        <details><summary>Where do you ship, and how long does it take?</summary><p>Orders start shipping in late January 2027. We ship across the EU and to the UK, Switzerland and Norway. Delivery takes 2 to 5 working days in the EU and up to 7 elsewhere.</p></details>
+        <details><summary>What is the return policy and warranty?</summary><p>You have 30 days to send back unused goggles in their original packaging for a full refund. Every Vision has a 2-year warranty against manufacturing defects.</p></details>
+      </div>
+    </section>
+  </main>
 
-/* ===== BACKGROUND VIDEO (YouTube, muted, loops from 0:07). Falls back to the snow scene if it can't play ===== */
-const YT_ID='xc8G7a32nYA', YT_START=7;
-let vidOn=false;
-window.onYouTubeIframeAPIReady=function(){
-  const p=new YT.Player('yt',{videoId:YT_ID,
-    playerVars:{autoplay:1,mute:1,controls:0,disablekb:1,fs:0,iv_load_policy:3,modestbranding:1,playsinline:1,rel:0,start:YT_START},
-    events:{
-      onReady:e=>{ e.target.mute(); e.target.playVideo(); },
-      onStateChange:e=>{
-        if(e.data===YT.PlayerState.PLAYING && !vidOn){ vidOn=true; document.querySelector('.ytbg').classList.add('on'); }
-        if(e.data===YT.PlayerState.ENDED){ e.target.seekTo(YT_START,true); e.target.playVideo(); }
-      }
-    }});
-  // jump back to 0:07 just before the end, so YouTube's end screen never shows
-  setInterval(()=>{ try{ const d=p.getDuration(), t=p.getCurrentTime(); if(d && d-t<1.2) p.seekTo(YT_START,true); }catch(e){} },500);
-};
-{ const tag=document.createElement('script'); tag.src='https://www.youtube.com/iframe_api'; document.head.appendChild(tag); }
+  <footer class="footer theme-dark" data-spray="83">
+    <div class="footer__tag">
+      <span class="tag" aria-hidden="true"></span>
+      <svg class="tag-drips" data-tag-drips="footer" viewBox="0 0 1408 806" aria-hidden="true" focusable="false"></svg>
+    </div>
+    <div class="footer__cols">
+      <nav aria-label="Footer">
+        <ul>
+          <li><a href="#lens">Lens</a></li>
+          <li><a href="#build">Build</a></li>
+          <li><a href="#angles">Angles</a></li>
+          <li><a href="#goggle">Goggle</a></li>
+          <li><a href="#faq">FAQ</a></li>
+        </ul>
+      </nav>
+      <ul class="footer__social">
+        <li><a href="https://www.instagram.com/4stro.goggles/">Instagram @4stro.goggles</a></li>
+        <li>Questions? DM us on Instagram.</li>
+      </ul>
+      <a class="footer__top" href="#top">Back to top <span aria-hidden="true">↑</span></a>
+    </div>
+    <p class="small muted">© 2026 4STRO</p>
+  </footer>
 
-/* ===== INTRO ===== */
-prep();
-gsap.set('#cd',{opacity:0}); gsap.set('.ui',{opacity:0});
-gsap.timeline()
-  .to('#introTxt',{duration:.08,repeat:9,yoyo:true,opacity:.2,x:()=>Math.random()*16-8})
-  .to('#intro',{clipPath:'inset(50% 0 50% 0)',duration:.7,ease:'expo.inOut'})
-  .set('#intro',{display:'none'})
-  .add(draw(0))
-  .add(()=>{ pulse(1.3); glitch(1.8); }, '-=.1')
-  .fromTo('#cd',{opacity:0,y:24,x:-40,skewX:-14},{opacity:1,y:0,x:0,skewX:-14,duration:1,ease:'power3.out'})
-  .to('.ui',{opacity:1,duration:1},'<')
-  .add(()=>autoBreath(),'+=.8');
-</script>
+  <script src="vendor/gsap.min.js"></script>
+  <script src="vendor/ScrollTrigger.min.js"></script>
+  <script src="vendor/Draggable.min.js"></script>
+  <script src="vendor/InertiaPlugin.min.js"></script>
+  <script src="vendor/lenis.min.js"></script>
+  <script src="js/site.js"></script>
+  <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
