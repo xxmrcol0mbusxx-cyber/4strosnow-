@@ -374,62 +374,6 @@ button { font-family: inherit; }
 .band__row--solid span { color: var(--gray-500); }
 html:not(.motion) .band__row { text-align: center; }
 
-/* 4 · Build */
-.build { padding: var(--section) var(--gutter); }
-.build__head, .build__grid { max-width: var(--content); margin: 0 auto; }
-.build__head { display: grid; gap: var(--s-4); margin-bottom: var(--s-8); }
-.build__head .h1 { max-width: 16ch; }
-.build__grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-8); align-items: start; }
-.build__media {
-  position: sticky; top: 96px;
-  background: var(--white); padding: var(--s-6);
-  aspect-ratio: 1 / 1; display: grid; place-items: center; overflow: hidden;
-}
-/* Marker notes on the photo */
-.anno { position: relative; width: 100%; container-type: inline-size; }
-.anno img { width: 100%; mix-blend-mode: multiply; }
-.anno__lines {
-  position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible;
-  fill: none; stroke: var(--black); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round;
-}
-.anno__lines path { stroke-dasharray: 1 1; }
-.anno__label {
-  position: absolute; left: var(--x); top: var(--y);
-  font-size: clamp(11px, 3cqi, 20px); line-height: 1; white-space: nowrap; color: var(--black); rotate: -3deg;
-}
-.anno [data-c] { transition: opacity .35s; }
-.anno.is-focus [data-c]:not(.is-on) { opacity: .22; }
-.specs { border-top: 1px solid var(--line); }
-.spec { display: grid; grid-template-columns: 9rem 1fr; gap: var(--s-5); padding: var(--s-6) 0; border-bottom: 1px solid var(--line); transition: opacity .35s; }
-.spec dt { padding-top: 5px; }
-.spec dd { font-size: var(--fs-lg); line-height: 1.45; max-width: 40ch; }
-.spec dd strong { font-weight: 600; display: block; }
-.spec--tbc dd { color: var(--muted); }
-.spec--tbc .chip { margin-right: var(--s-2); }
-@media (min-width: 861px) {
-  .specs.is-focus .spec:not(.is-on) { opacity: .45; }
-}
-@media (max-width: 860px) {
-  .build__grid { grid-template-columns: 1fr; gap: var(--s-7); }
-  .build__media { position: relative; top: 0; aspect-ratio: 4 / 3; padding: var(--s-4); }
-  .spec { grid-template-columns: 1fr; gap: var(--s-2); }
-}
-
-/* 4b · Clear view: wipe the fog off the lens */
-.clear { padding: var(--section) var(--gutter); display: grid; justify-items: center; gap: var(--s-6); overflow: hidden; text-align: center; }
-.clear__head { display: grid; justify-items: center; gap: var(--s-4); }
-.clear__lede { font-size: var(--fs-lg); color: var(--muted); max-width: 40ch; }
-.clear__goggle { position: relative; width: min(1180px, 100%, max(640px, (100vh - 340px) * 2.07)); }
-.clear__goggle img { width: 100%; filter: drop-shadow(0 16px 24px rgb(0 0 0 / .55)); }
-.clear__view, .clear__fog { position: absolute; inset: 0; width: 100%; height: 100%; }
-.clear__fog { touch-action: pan-y; }
-.clear__line { fill: none; stroke: var(--black); stroke-width: 10; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1; }
-.clear__ui { display: grid; justify-items: center; min-height: 40px; margin-top: calc(-1 * var(--s-3)); }
-@media (max-width: 640px) {
-  /* closer up on phones: the lens fills the width, the strap runs off the edges */
-  .clear__goggle { width: 128vw; margin-inline: calc((100% - 128vw) / 2); }
-}
-
 /* 5 · Every angle */
 .angles { --bg: #e4e5e5; --spray: #d4d6d6; --line: rgb(10 10 10 / .14); padding: var(--section) 0; overflow: hidden; }
 .angles__head {
@@ -573,8 +517,6 @@ html:not(.motion) .band__row { text-align: center; }
 .product__colour { display: flex; align-items: center; gap: var(--s-3); font-weight: 500; }
 .product__colour .label { margin-right: var(--s-2); }
 .swatch__dot { width: 28px; height: 28px; border-radius: 50%; background: var(--black); box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--black); }
-.product__points { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); width: 100%; }
-.product__points li { padding: var(--s-3) 0; border-bottom: 1px solid var(--line); }
 @media (max-width: 860px) { .product { grid-template-columns: 1fr; gap: var(--s-7); } }
 
 /* 9 · List */

@@ -249,7 +249,13 @@
     if (info.done || !motion) info.drips.forEach((dr) => setDrip(dr, 1));
     info.width = W;
   };
-  const sectionDrips = $$(".drips[data-drips]").map((box) => {
+  // Drips only where a light section meets a dark one; a light-on-light edge stays clean.
+  const isDark = (el) => !!el && el.classList.contains("theme-dark");
+  const sectionDrips = $$(".drips[data-drips]").filter((box) => {
+    const prev = box.parentElement.previousElementSibling;
+    if (prev && isDark(prev) === isDark(box.parentElement)) { box.remove(); return false; }
+    return true;
+  }).map((box) => {
     const section = box.parentElement;
     const prev = section.previousElementSibling;
     const info = {
@@ -517,7 +523,6 @@
   const spyLinks = $$(".nav__links a, .menu__links a");
   const spyRanges = [
     ["lens", lensEl, $(".band")],
-    ["build", $("#build"), $(".clear")],
     ["angles", $("#angles"), $(".stickers")],
     ["goggle", $("#goggle"), $(".band--outline")],
     ["faq", $("#faq"), null],
@@ -630,193 +635,6 @@
     new ResizeObserver(build).observe(canvas);
     return { build, draw };
   })();
-
-  /* ---------- Build: marker notes on the photo, following the spec rows ---------- */
-  const anno = $(".anno"), specsEl = $(".specs"), specRows = $$(".spec", specsEl);
-  const callouts = $$("[data-c]", anno);
-  const focusCallouts = (row) => {
-    const keys = row ? row.dataset.c.split(" ") : null;
-    anno.classList.toggle("is-focus", !!keys);
-    specsEl.classList.toggle("is-focus", !!keys);
-    specRows.forEach((r) => r.classList.toggle("is-on", r === row));
-    callouts.forEach((c) => {
-      const on = !!keys && keys.includes(c.dataset.c);
-      if (on && motion && !c.classList.contains("is-on") && c.tagName.toLowerCase() === "g") {
-        gsap.fromTo($$("path", c), { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.5, stagger: 0.12, ease: "power2.out" });
-      }
-      c.classList.toggle("is-on", on);
-    });
-  };
-
-  /* ---------- Clear view: wipe the fog off the lens (mouse, finger or the button) ---------- */
-  {
-    const box = $(".clear__goggle"), canvas = $(".clear__fog", box), ctx = canvas.getContext("2d");
-    const btn = $("[data-fog]"), status = $("[data-fog-status]"), line = $(".clear__line", box);
-    const lensPath = new Path2D($("#clear-lens path").getAttribute("d"));
-    const VW = 1675, VH = 810, CELL = 25, BRUSH = 66; // in the sticker's own pixels
-    // a coarse grid over the lens, to tell how much of it has been wiped
-    const cols = Math.ceil(VW / CELL), rows = Math.ceil(VH / CELL);
-    const isLens = new Uint8Array(cols * rows), wiped = new Uint8Array(cols * rows);
-    let lensCells = 0;
-    {
-      const probe = document.createElement("canvas").getContext("2d");
-      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-        if (probe.isPointInPath(lensPath, (c + 0.5) * CELL, (r + 0.5) * CELL)) { isLens[r * cols + c] = 1; lensCells++; }
-      }
-    }
-    let foggy = true, painted = false, wipedCells = 0, scale = 1, last = null, paintedW = 0;
-    const paint = () => {
-      const w = box.clientWidth;
-      if (!w) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(box.clientHeight * dpr);
-      scale = canvas.width / VW;
-      ctx.setTransform(scale, 0, 0, scale, 0, 0);
-      ctx.save();
-      ctx.clip(lensPath);
-      const g = ctx.createLinearGradient(0, 40, 0, 780);
-      g.addColorStop(0, "rgba(238,240,241,.94)");
-      g.addColorStop(1, "rgba(204,208,211,.96)");
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, VW, VH);
-      // condensation: lots of small drops, each with a dark rim and a bright spot
-      const r = rng(61);
-      for (let i = 0; i < 1100; i++) {
-        const x = 210 + r() * 1260, y = 45 + r() * 720, rad = r() < 0.08 ? 3.5 + r() * 5 : 0.8 + r() * 2.2;
-        ctx.globalAlpha = 0.3 + r() * 0.4;
-        ctx.fillStyle = "#979ca1";
-        ctx.beginPath();
-        ctx.arc(x, y + rad * 0.25, rad, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#fff";
-        ctx.beginPath();
-        ctx.arc(x - rad * 0.3, y - rad * 0.3, rad * 0.5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
-      // a note written in the fog with a finger
-      ctx.globalCompositeOperation = "destination-out";
-      ctx.globalAlpha = 0.9;
-      ctx.font = '400 128px "Permanent Marker", cursive';
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.save();
-      ctx.translate(833, 405);
-      ctx.rotate(-0.07);
-      ctx.fillText("wipe me", 0, 0);
-      ctx.globalCompositeOperation = "source-over";
-      ctx.globalAlpha = 0.55;
-      ctx.strokeStyle = "#7d8287";
-      ctx.lineWidth = 5;
-      ctx.lineJoin = "round";
-      ctx.strokeText("wipe me", 0, 0);
-      ctx.restore();
-      ctx.globalAlpha = 1;
-      ctx.globalCompositeOperation = "source-over";
-      wiped.fill(0);
-      wipedCells = 0;
-      painted = true;
-      paintedW = w;
-    };
-    const dab = (x, y) => {
-      const g = ctx.createRadialGradient(x, y, BRUSH * 0.3, x, y, BRUSH);
-      g.addColorStop(0, "rgba(0,0,0,1)");
-      g.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(x, y, BRUSH, 0, Math.PI * 2);
-      ctx.fill();
-      const R = BRUSH * 0.7;
-      const c0 = Math.max(0, Math.floor((x - R) / CELL)), c1 = Math.min(cols - 1, Math.floor((x + R) / CELL));
-      const r0 = Math.max(0, Math.floor((y - R) / CELL)), r1 = Math.min(rows - 1, Math.floor((y + R) / CELL));
-      for (let rr = r0; rr <= r1; rr++) for (let cc = c0; cc <= c1; cc++) {
-        const i = rr * cols + cc;
-        if (isLens[i] && !wiped[i] && Math.hypot((cc + 0.5) * CELL - x, (rr + 0.5) * CELL - y) <= R) { wiped[i] = 1; wipedCells++; }
-      }
-    };
-    const clearFog = (instant) => {
-      if (!foggy) return;
-      foggy = false;
-      btn.textContent = "Fog it up again";
-      status.textContent = "Lens cleared: snowy peaks, pine trees and a ski line down the slope.";
-      if (motion && !instant) {
-        gsap.to(canvas, { opacity: 0, duration: 0.9, ease: "power2.out" });
-        gsap.fromTo(line, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.5, ease: "power2.inOut", delay: 0.35 });
-      } else {
-        canvas.style.opacity = "0";
-        line.style.strokeDashoffset = "0";
-      }
-    };
-    // once a good part of the lens is wiped, the rest clears by itself
-    const wipe = (x0, y0, x1, y1) => {
-      if (!foggy || !painted) return;
-      ctx.setTransform(scale, 0, 0, scale, 0, 0);
-      ctx.globalCompositeOperation = "destination-out";
-      const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (BRUSH * 0.25)));
-      for (let k = 1; k <= n; k++) dab(x0 + ((x1 - x0) * k) / n, y0 + ((y1 - y0) * k) / n);
-      ctx.globalCompositeOperation = "source-over";
-      if (wipedCells / lensCells > 0.42) clearFog();
-    };
-    const fogUp = () => {
-      if (motion) gsap.killTweensOf([canvas, line]);
-      foggy = true;
-      paint();
-      line.style.strokeDashoffset = "1";
-      if (motion) gsap.fromTo(canvas, { opacity: 0 }, { opacity: 1, duration: 0.6, ease: "power2.out" });
-      else canvas.style.opacity = "1";
-      btn.textContent = "Clear the fog";
-      status.textContent = "Lens fogged up.";
-    };
-    // the button wipes it in one zigzag
-    const ZIG = [[260, 230], [470, 650], [640, 170], [800, 560], [980, 150], [1150, 640], [1300, 200], [1420, 520]];
-    const autoWipe = () => {
-      if (!motion) { clearFog(true); return; }
-      const o = { t: 0 }, segs = ZIG.length - 1;
-      let prev = ZIG[0];
-      gsap.to(o, {
-        t: 1, duration: 1.1, ease: "power1.inOut",
-        onUpdate: () => {
-          const f = o.t * segs, i = Math.min(segs - 1, Math.floor(f)), k = f - i;
-          const pt = [ZIG[i][0] + (ZIG[i + 1][0] - ZIG[i][0]) * k, ZIG[i][1] + (ZIG[i + 1][1] - ZIG[i][1]) * k];
-          wipe(prev[0], prev[1], pt[0], pt[1]);
-          prev = pt;
-        },
-        onComplete: () => clearFog(),
-      });
-    };
-    btn.hidden = false;
-    btn.addEventListener("click", () => (foggy ? autoWipe() : fogUp()));
-    // the mouse wipes as it moves; a finger or a pen while it touches
-    const at = (e) => {
-      const b = canvas.getBoundingClientRect();
-      return { x: ((e.clientX - b.left) / b.width) * VW, y: ((e.clientY - b.top) / b.height) * VH, id: e.pointerId };
-    };
-    const move = (e) => {
-      if (!e.isPrimary) return;
-      const pt = at(e);
-      if (last && last.id === pt.id) wipe(last.x, last.y, pt.x, pt.y);
-      else wipe(pt.x, pt.y, pt.x, pt.y);
-      last = pt;
-    };
-    canvas.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse" || e.buttons || e.pressure) move(e); });
-    canvas.addEventListener("pointerdown", move);
-    ["pointerup", "pointerleave", "pointercancel"].forEach((t) => canvas.addEventListener(t, () => { last = null; }));
-    // the ski line is drawn once the lens is clear
-    line.style.strokeDashoffset = "1";
-    // paint the fog when the section gets near, once the marker font is ready
-    new IntersectionObserver((entries, io) => {
-      if (!entries[0].isIntersecting) return;
-      io.disconnect();
-      const go = () => { if (!painted) paint(); };
-      setTimeout(go, 1500);
-      if (document.fonts) document.fonts.load('128px "Permanent Marker"').then(go, go);
-      else go();
-    }, { rootMargin: "150% 0px" }).observe(box);
-    new ResizeObserver(() => {
-      if (painted && foggy && Math.abs(box.clientWidth - paintedW) > 1) paint();
-    }).observe(box);
-  }
 
   /* =============================== Still page =============================== */
   if (!motion) {
@@ -1082,7 +900,7 @@
   });
 
   /* ---------- Headings spray on as they arrive ---------- */
-  $$(".build__head .h1, .clear__head .h1, .angles__title .h1, .stickers__head .h1, .faq .h2").forEach((h) => {
+  $$(".angles__title .h1, .stickers__head .h1, .faq .h2").forEach((h) => {
     spray(h, { duration: 1, clearProps: "clipPath,filter", scrollTrigger: { trigger: h, start: "top 85%" } }, 10);
   });
 
@@ -1118,26 +936,8 @@
     });
   });
 
-  /* ---------- Build ---------- */
-  gsap.from(".build__head > *", { y: 40, opacity: 0, duration: 1, stagger: 0.1, ease: "power3.out", scrollTrigger: { trigger: ".build__head", start: "top 80%" } });
-  specRows.forEach((row) => gsap.from(row, { x: 48, opacity: 0, duration: 0.9, ease: "power3.out", clearProps: "opacity,transform", scrollTrigger: { trigger: row, start: "top 85%" } }));
-  gsap.fromTo(anno, { scale: 1.08, rotate: -2 }, { scale: 1, rotate: 0, ease: "none", scrollTrigger: { trigger: ".build__grid", start: "top bottom", end: "bottom top", scrub: true } });
-  gsap.timeline({ scrollTrigger: { trigger: ".build__media", start: "top 70%" } })
-    .fromTo(".anno__lines path", { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.5, stagger: 0.06, ease: "power2.out" })
-    .from(".anno__label", { opacity: 0, scale: 0.6, duration: 0.45, stagger: 0.08, ease: "back.out(2.5)", clearProps: "opacity,transform" }, 0.2);
-  const mm = gsap.matchMedia();
-  mm.add("(min-width: 861px)", () => {
-    const rowTriggers = specRows.map((row) => ScrollTrigger.create({
-      trigger: row, start: "top 58%", end: "bottom 58%",
-      onToggle: () => {
-        const active = rowTriggers.find((t) => t.isActive);
-        focusCallouts(active ? active.trigger : null);
-      },
-    }));
-    return () => focusCallouts(null);
-  });
-
   /* ---------- Every angle: pinned sideways track on wide screens ---------- */
+  const mm = gsap.matchMedia();
   mm.add("(min-width: 1024px)", () => {
     angles.classList.add("is-track");
     track.removeAttribute("tabindex");
@@ -1250,7 +1050,7 @@
     const wake = () => { active = performance.now(); if (!running) { running = true; requestAnimationFrame(loop); } };
     window.addEventListener("pointermove", (e) => {
       if (e.pointerType !== "mouse") return;
-      const onDark = e.target.closest && e.target.closest(".theme-dark") && !e.target.closest(".sticker, a, button, input, summary, dialog, .clear__goggle");
+      const onDark = e.target.closest && e.target.closest(".theme-dark") && !e.target.closest(".sticker, a, button, input, summary, dialog");
       if (!onDark) { last = null; return; }
       const speed = last ? Math.hypot(e.clientX - last.x, e.clientY - last.y) : 0;
       last = { x: e.clientX, y: e.clientY };
@@ -1266,7 +1066,7 @@
       wake();
     });
     window.addEventListener("pointerdown", (e) => {
-      if (e.pointerType !== "mouse" || (e.target.closest && e.target.closest(".sticker, .spin, dialog, .clear__goggle"))) return;
+      if (e.pointerType !== "mouse" || (e.target.closest && e.target.closest(".sticker, .spin, dialog"))) return;
       const dark = e.target.closest && e.target.closest(".theme-dark");
       sparks.push({ x: e.clientX, y: e.clientY, t: 0, color: dark ? "#fff" : "#0a0a0a" });
       wake();
