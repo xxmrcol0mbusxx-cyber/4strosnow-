@@ -596,6 +596,8 @@ html:not(.motion) .band__row { text-align: center; }
 .signup input:focus-visible { outline: 3px solid var(--white); outline-offset: 2px; }
 .signup input[aria-invalid="true"] { border: 1px dashed var(--white); }
 .signup__msg { flex-basis: 100%; min-height: 1.6em; font-size: var(--fs-small); color: var(--white); }
+.signup button:disabled { opacity: .7; cursor: progress; }
+.signup__hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .list__alt { color: var(--muted); }
 .list__alt a { color: var(--white); font-weight: 600; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
 

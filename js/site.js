@@ -286,15 +286,45 @@
     el.append(whole, shown);
   });
 
-  /* ---------- Signup form (validation only; not connected to a provider yet) ---------- */
+  /* ---------- Signup form: FormSubmit emails each sign-up to the owner ---------- */
+  // Same setup as the old coming-soon page. FormSubmit emails an "Activate Form" link
+  // on the first sign-up; nothing is delivered until it's clicked. To keep the address
+  // out of the page, swap it for the random code FormSubmit gives you after activating.
+  const SIGNUP_ENDPOINT = "https://formsubmit.co/ajax/manuelquesada2010@hotmail.com";
   const form = $("[data-signup]");
-  form.addEventListener("submit", (e) => {
+  const input = $("input[type=email]", form), btn = $("button", form), msg = $(".signup__msg", form), honey = $("[name=_honey]", form);
+  const btnLabel = btn.textContent;
+  form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const input = $("input", form), msg = $(".signup__msg", form);
+    if (btn.disabled) return;
     const ok = input.checkValidity();
     input.setAttribute("aria-invalid", String(!ok));
-    msg.textContent = ok ? "✓ Thanks! Sign-ups aren't live yet, so nothing was saved. Follow @4stro.goggles on Instagram for the drop." : "✕ Please enter a valid email address.";
-    if (!ok) input.focus();
+    if (!ok) { msg.textContent = "✕ Please enter a valid email address."; input.focus(); return; }
+    const done = "✓ You're on the list. See you at the drop.";
+    if (honey.value) { msg.textContent = done; return; } // only bots fill the hidden field
+    btn.disabled = true; btn.textContent = "Saving…"; msg.textContent = "";
+    try {
+      const r = await fetch(SIGNUP_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          email: input.value.trim().toLowerCase(),
+          _subject: "New 4STRO sign-up", _template: "table", _captcha: "false",
+          signed_up: new Date().toLocaleString("en-GB", { timeZone: "Europe/Madrid" }),
+          page: location.href,
+        }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || String(j.success) !== "true") throw new Error(j.message || "HTTP " + r.status);
+      input.value = "";
+      msg.textContent = done;
+    } catch (err) {
+      const m = String((err && err.message) || err);
+      if (/activat/i.test(m)) msg.textContent = "Almost ready: sign-ups open very soon. Please try again later.";
+      else { msg.textContent = "✕ Couldn't save your email. Please try again."; console.warn("Sign-up failed:", m); }
+    } finally {
+      btn.disabled = false; btn.textContent = btnLabel;
+    }
   });
 
   /* ---------- Turn the goggle: drag, arrow keys, buttons or the ticks ---------- */
